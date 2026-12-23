@@ -73,6 +73,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoices/{invoice_id}/investigate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Investigate Invoice */
+        post: operations["investigate_invoice_api_v1_invoices__invoice_id__investigate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -85,10 +102,43 @@ export interface components {
              */
             file: string;
         };
+        /** Citation */
+        Citation: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
+        /** Findings */
+        Findings: {
+            /** Cause */
+            cause: string;
+            /** Recommendation */
+            recommendation: string;
+            /** Uncertain */
+            uncertain: boolean;
+            /** Gaps */
+            gaps: string[];
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Investigation */
+        Investigation: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "processing" | "completed" | "failed";
+            result: components["schemas"]["Findings"] | null;
+            /** Error */
+            error: string | null;
         };
         /** Invoice */
         Invoice: {
@@ -114,6 +164,7 @@ export interface components {
             warnings: string[];
             data: components["schemas"]["InvoiceData"] | null;
             matching: components["schemas"]["MatchingResult"] | null;
+            investigation: components["schemas"]["Investigation"] | null;
         };
         /** InvoiceData */
         InvoiceData: {
@@ -323,6 +374,37 @@ export interface operations {
             header?: never;
             path: {
                 case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    investigate_invoice_api_v1_invoices__invoice_id__investigate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
             };
             cookie?: never;
         };

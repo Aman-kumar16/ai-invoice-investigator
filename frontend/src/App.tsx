@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { Intake } from "./Intake";
 import { Details, Status, amount } from "./Details";
-import { listInvoices, type Invoice } from "./api";
+import { investigate, listInvoices, type Invoice } from "./api";
 
 function message(error: unknown) {
   return error instanceof Error
@@ -22,7 +22,11 @@ export default function App() {
   const [open, setOpen] = useState<string>();
   const [error, setError] = useState("");
   const [offline, setOffline] = useState("");
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<string>();
+  const [requestError, setRequestError] = useState<{
+    id: string;
+    message: string;
+  }>();
   const [refresh, setRefresh] = useState(0);
   const selected = invoices?.find((i) => i.id === open);
   useEffect(() => {
@@ -36,7 +40,11 @@ export default function App() {
         if (!active) return;
         setInvoices(list);
         setOffline("");
-        delay = list.some((i) => ["queued", "processing"].includes(i.status))
+        delay = list.some(
+          (i) =>
+            ["queued", "processing"].includes(i.status) ||
+            ["queued", "processing"].includes(i.investigation?.status ?? ""),
+        )
           ? 1500
           : 60000;
       } catch (e) {
@@ -50,9 +58,13 @@ export default function App() {
       window.clearTimeout(timer);
     };
   }, [sending, refresh]);
-  async function submit(action: () => Promise<Invoice>) {
+  async function submit(
+    action: () => Promise<Invoice>,
+    investigationId?: string,
+  ) {
     if (sending || !invoices) return;
-    setSending(true);
+    setSending(investigationId ?? "upload");
+    setRequestError(undefined);
     setError("");
     try {
       const result = await action();
@@ -60,11 +72,13 @@ export default function App() {
         result,
         ...(current ?? []).filter((i) => i.id !== result.id),
       ]);
-      setOpen(result.id);
+      if (!investigationId) setOpen(result.id);
     } catch (e) {
-      setError(message(e));
+      if (investigationId)
+        setRequestError({ id: investigationId, message: message(e) });
+      else setError(message(e));
     } finally {
-      setSending(false);
+      setSending(undefined);
     }
   }
 
@@ -105,7 +119,7 @@ export default function App() {
           </div>
         )}
         <Intake
-          disabled={!invoices || sending || !!offline}
+          disabled={!invoices || !!sending || !!offline}
           onSubmit={submit}
         />
         {error && (
@@ -113,7 +127,7 @@ export default function App() {
             {error}
           </p>
         )}
-        {sending && (
+        {sending === "upload" && (
           <p className="flex items-center gap-2 my-3" role="status">
             <LoaderCircle size={16} className="motion-safe:animate-spin" />
             Submitting invoice…
@@ -128,7 +142,7 @@ export default function App() {
             <button
               className="icon"
               aria-label="Refresh invoices"
-              disabled={sending}
+              disabled={!!sending}
               onClick={() => setRefresh((r) => r + 1)}
             >
               <RotateCw size={17} />
@@ -178,7 +192,19 @@ export default function App() {
           )}
         </section>
         {selected && (
-          <Details invoice={selected} close={() => setOpen(undefined)} />
+          <Details
+            invoice={selected}
+            investigation={{
+              onStart: () =>
+                submit(() => investigate(selected.id), selected.id),
+              submitting: sending === selected.id,
+              disabled: !!sending || !!offline,
+              error:
+                offline ||
+                (requestError?.id === selected.id ? requestError.message : ""),
+            }}
+            close={() => setOpen(undefined)}
+          />
         )}
       </main>
     </>

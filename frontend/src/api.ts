@@ -39,3 +39,8 @@ export async function upload(file: File) {
   body.append("file", file);
   return request<Invoice>("/invoices", { method: "POST", body });
 }
+
+export const investigate = (id: string) =>
+  request<Invoice>("/invoices/" + encodeURIComponent(id) + "/investigate", {
+    method: "POST",
+  });
