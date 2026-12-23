@@ -1,0 +1,58 @@
+{
+  "case_id": "DEV-PRICE-A",
+  "invoice_file": "inputs/invoice.pdf",
+  "supplier_records": [
+    {
+      "supplier_id": "SUP-001",
+      "name": "Demo Technik GmbH"
+    }
+  ],
+  "purchase_orders": [
+    {
+      "po_number": "PO-001",
+      "supplier_id": "SUP-001",
+      "issued_date": "2026-12-01",
+      "status": "approved",
+      "currency": "EUR",
+      "lines": [
+        {
+          "line_number": 1,
+          "description": "USB-C docking station",
+          "quantity": 10,
+          "unit": "C62",
+          "unit_price": "100.00"
+        }
+      ]
+    }
+  ],
+  "goods_receipts": [
+    {
+      "receipt_id": "GR-001",
+      "po_number": "PO-001",
+      "date": "2026-12-09",
+      "lines": [
+        {
+          "po_line_number": 1,
+          "quantity_received": 10,
+          "unit": "C62"
+        }
+      ]
+    }
+  ],
+  "historical_invoices": [],
+  "supporting_documents": [
+    {
+      "document_id": "EMAIL-A",
+      "type": "email",
+      "date": "2026-12-05",
+      "sender": "procurement@example.invalid",
+      "sender_role": "authorized procurement representative",
+      "recipient": "supplier@example.invalid",
+      "subject": "PO-001 — unit price proposal",
+      "related_po_numbers": [
+        "PO-001"
+      ],
+      "body": "We approve the revised unit price of EUR 120 for all 10 docking stations on PO-001. A formal PO amendment must still be issued; the current PO remains at EUR 100."
+    }
+  ]
+}

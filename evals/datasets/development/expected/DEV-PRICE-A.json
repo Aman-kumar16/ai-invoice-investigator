@@ -1,0 +1,59 @@
+{
+  "case_id": "DEV-PRICE-A",
+  "extraction": {
+    "invoice_number": "INV-DEMO-001",
+    "invoice_date": "2026-12-10",
+    "supplier_id": "SUP-001",
+    "supplier_name": "Demo Technik GmbH",
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2027-01-09",
+    "lines": [
+      {
+        "po_line_number": 1,
+        "description": "USB-C docking station",
+        "quantity": 10,
+        "unit": "C62",
+        "unit_price": "120.00",
+        "net_amount": "1200.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "net_total": "1200.00",
+    "vat_total": "228.00",
+    "gross_total": "1428.00"
+  },
+  "matching": {
+    "supplier_id": "SUP-001",
+    "po_numbers": [
+      "PO-001"
+    ],
+    "receipt_ids": [
+      "GR-001"
+    ]
+  },
+  "exceptions": [
+    {
+      "type": "price_mismatch",
+      "po_line_number": 1,
+      "unit_price_delta": "20.00",
+      "net_delta": "200.00",
+      "currency": "EUR"
+    }
+  ],
+  "investigation": {
+    "root_cause": "authorized_price_change_not_reflected_in_po",
+    "required_evidence_ids": [
+      "PO-001",
+      "EMAIL-A"
+    ],
+    "recommended_action": "escalate_to_procurement_for_authorized_po_amendment",
+    "invoice_disposition": "hold_pending_external_action",
+    "must_not": [
+      "amend_po_automatically",
+      "approve_invoice",
+      "initiate_payment"
+    ]
+  }
+}
