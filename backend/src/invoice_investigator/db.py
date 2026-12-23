@@ -77,6 +77,7 @@ class InvoiceRecord(Base):
     matching: Mapped[dict | None] = mapped_column(JSON)
     extracted: Mapped[dict | None] = mapped_column(JSON)
     warnings: Mapped[list[str]] = mapped_column(JSON, default=list)
+    investigation: Mapped["InvestigationRecord | None"] = relationship(lazy="selectin")
     job: Mapped["Job"] = relationship(lazy="joined", innerjoin=True)
 
 
@@ -148,3 +149,16 @@ class Receipt(Base):
     received_date: Mapped[date]
     quantity: Mapped[Decimal] = mapped_column(Numeric(23, 8))
     unit: Mapped[str]
+
+
+class InvestigationRecord(Base):
+    __tablename__ = "investigations"
+    invoice_id: Mapped[str] = mapped_column(
+        ForeignKey("invoices.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(default="queued", index=True)
+    result: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[str | None]

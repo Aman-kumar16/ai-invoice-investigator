@@ -15,15 +15,15 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .db import DemoSession, InvoiceRecord, Job, engine, now
-from .schemas import InvoiceData, MatchingResult
+from .db import DemoSession, InvestigationRecord, InvoiceRecord, Job, engine, now
+from .evidence import SAMPLES, sample_directory
+from .schemas import Investigation, InvoiceData, MatchingResult
 
-app = FastAPI(title="AI Invoice Investigator", version="0.2.0")
+app = FastAPI(title="AI Invoice Investigator", version="0.3.0")
 api = APIRouter(prefix="/api/v1")
 MAX_SIZE = 5 * 1024**2
 SESSION_TTL = timedelta(hours=2)
-COOKIE = "invoice_session"
-SAMPLES = {"DEV-PRICE-A", "DEV-PRICE-B"}
+COOKIE = os.getenv("SESSION_COOKIE", "invoice_session")
 
 
 class Invoice(BaseModel):
@@ -36,6 +36,7 @@ class Invoice(BaseModel):
     warnings: list[str]
     data: InvoiceData | None
     matching: MatchingResult | None
+    investigation: Investigation | None
 
 
 def view(row: InvoiceRecord) -> Invoice:
@@ -50,6 +51,7 @@ def view(row: InvoiceRecord) -> Invoice:
             "warnings": row.warnings,
             "data": row.extracted,
             "matching": row.matching,
+            "investigation": row.investigation,
         }
     )
 
@@ -180,16 +182,29 @@ def upload(file: UploadFile, db: Database, sid: SessionId) -> Invoice:
 def sample(case_id: str, db: Database, sid: SessionId) -> Invoice:
     if case_id not in SAMPLES:
         raise HTTPException(404, "Sample not found.")
-    directory = Path(
-        os.getenv(
-            "SAMPLE_DIR", Path(__file__).resolve().parents[3] / "evals/datasets/development/inputs"
-        )
-    )
+    directory = sample_directory()
     try:
         content = (directory / "invoice.pdf").read_bytes()
     except OSError:
         raise HTTPException(503, "Sample temporarily unavailable.") from None
     return enqueue(db, sid, f"{case_id}.pdf", content, case_id)
+
+
+@api.post("/invoices/{invoice_id}/investigate", status_code=202)
+def investigate_invoice(invoice_id: UUID, db: Database, sid: SessionId) -> Invoice:
+    row = db.scalar(
+        select(InvoiceRecord)
+        .where(InvoiceRecord.id == str(invoice_id), InvoiceRecord.session_id == sid)
+        .with_for_update(of=InvoiceRecord)
+    )
+    if row is None:
+        raise HTTPException(404, "Invoice not found.")
+    if row.job.status != "completed" or row.validation_status != "hold":
+        raise HTTPException(409, "Only held invoices can be investigated.")
+    if row.investigation is None:
+        row.investigation = InvestigationRecord()
+        db.flush()
+    return view(row)
 
 
 app.include_router(api)
