@@ -1,0 +1,26 @@
+[project]
+name = "invoice-investigator"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi", "uvicorn", "sqlalchemy>=2", "alembic", "psycopg[binary]",
+  "python-multipart", "pydantic>=2", "lxml", "pypdf", "google-genai", "httpx",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "types-lxml",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

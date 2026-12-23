@@ -28,3 +28,10 @@ Thumbs.db
 
 # Miscellaneous
 Project-Review-and-Repository-Proposal.docx
+
+# Workspace tools, caches and temporary Office files
+.tools/
+.uv-cache/
+.mypy_cache/
+.ruff_cache/
+~$*.docx
