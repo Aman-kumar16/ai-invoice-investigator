@@ -1,0 +1,65 @@
+x-backend: &backend
+  build: ./backend
+  image: invoice-investigator-backend:local
+  environment: &common
+    DATABASE_URL: postgresql+psycopg://investigator:${POSTGRES_PASSWORD:?Set a local alphanumeric database password in .env}@db/invoices
+    SAMPLE_DIR: /samples
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: investigator
+      POSTGRES_DB: invoices
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U investigator -d invoices"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn invoice_investigator.main:app --host 0.0.0.0 --port 8000"]
+    volumes:
+      - ./evals/datasets/development/inputs:/samples:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  worker:
+    mem_limit: 768m
+    restart: on-failure:3
+    image: invoice-investigator-backend:local
+    command: ["python", "-m", "invoice_investigator.worker"]
+    environment:
+      <<: *common
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    volumes:
+      - ./evals/datasets/development/inputs:/samples:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_TARGET: http://api:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
