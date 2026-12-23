@@ -18,6 +18,21 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
       currency: "EUR",
     },
     status: "completed",
+    matching: {
+      status: "hold",
+      po_number: "PO-001",
+      receipt_ids: ["GR-001"],
+      issues: [
+        {
+          kind: "price_mismatch",
+          line_number: "1",
+          message: "Unit prices differ",
+          expected: "100.00",
+          actual: "120.00",
+          net_delta: "20.00",
+        },
+      ],
+    },
   };
   let submitted = false;
   await page.route("**/api/v1/invoices", (route) => {
@@ -28,7 +43,7 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
       );
       return route.fulfill({
         status: 202,
-        json: { ...invoice, status: "queued", data: null },
+        json: { ...invoice, status: "queued", data: null, matching: null },
       });
     }
     return route.fulfill({ json: submitted ? [invoice] : [] });
@@ -42,8 +57,15 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
   });
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("SUP-001")).toBeVisible();
+  await expect(dialog.getByText("On hold")).toBeVisible();
+  await expect(dialog.getByText("GR-001")).toBeVisible();
+  await expect(dialog.getByText(/100\.00/)).toBeVisible();
+  await expect(dialog.getByText(/^.20\.00$/)).toBeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /INV-101/ }).click();
-  await expect(dialog.getByText("€120.00")).toBeVisible();
+  await page.getByRole("button", { name: /INV-101.*On hold/ }).click();
+  await expect(dialog.getByText("€120.00").first()).toBeVisible();
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 375);
 });

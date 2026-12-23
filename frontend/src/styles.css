@@ -426,3 +426,20 @@ dd,
     max-width: 45px;
   }
 }
+
+.matching {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #f6f8fa;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.issue {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.issue dd {
+  font-variant-numeric: tabular-nums;
+}

@@ -87,7 +87,7 @@ export default function App() {
       <main className="wrap">
         <h1>Invoice register</h1>
         <p className="subtitle">
-          Extract invoice details and identify the supplier.
+          Check invoices against purchase orders and goods receipts.
         </p>
         {offline && (
           <div

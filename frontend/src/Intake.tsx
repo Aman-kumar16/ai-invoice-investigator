@@ -67,8 +67,8 @@ export function Intake({ disabled, onSubmit }: Props) {
         <div className="samples">
           <h2>Try a sample</h2>
           <p>
-            Explore the same invoice with two different procurement emails. This
-            step extracts invoice details only.
+            Both scenarios use the same invoice and purchase order. The emails
+            differ, but the recorded price stays the same.
           </p>
           {["Price change agreed", "Price change rejected"].map((name, i) => (
             <button

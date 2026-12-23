@@ -113,6 +113,7 @@ export interface components {
             /** Warnings */
             warnings: string[];
             data: components["schemas"]["InvoiceData"] | null;
+            matching: components["schemas"]["MatchingResult"] | null;
         };
         /** InvoiceData */
         InvoiceData: {
@@ -157,6 +158,38 @@ export interface components {
             net_amount: string | null;
             /** Vat Rate */
             vat_rate: string | null;
+        };
+        /** MatchIssue */
+        MatchIssue: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price_mismatch" | "quantity_mismatch" | "missing_receipt" | "review";
+            /** Line Number */
+            line_number: string | null;
+            /** Message */
+            message: string;
+            /** Expected */
+            expected: string | null;
+            /** Actual */
+            actual: string | null;
+            /** Net Delta */
+            net_delta: string | null;
+        };
+        /** MatchingResult */
+        MatchingResult: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "matched" | "hold" | "review";
+            /** Po Number */
+            po_number: string | null;
+            /** Receipt Ids */
+            receipt_ids: string[];
+            /** Issues */
+            issues: components["schemas"]["MatchIssue"][];
         };
         /** ValidationError */
         ValidationError: {

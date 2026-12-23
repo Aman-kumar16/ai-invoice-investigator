@@ -21,15 +21,90 @@ export function amount(
 }
 
 export function Status({ invoice }: { invoice: Invoice }) {
-  const { status, warnings } = invoice;
-  const label =
-    status === "completed" && warnings.length ? "Check details" : status;
+  const { status, matching, warnings } = invoice;
+  if (status !== "completed")
+    return <span className={"badge " + status}>{status}</span>;
+  if (matching?.status === "hold")
+    return <span className="badge failed">On hold</span>;
+  if (matching?.status === "review" || warnings.length)
+    return <span className="badge warning">Needs review</span>;
+  if (matching?.status === "matched")
+    return <span className="badge completed">Matched</span>;
+  return <span className="badge">Extracted</span>;
+}
+
+const issueLabels = {
+  price_mismatch: "Unit price mismatch",
+  quantity_mismatch: "Quantity mismatch",
+  missing_receipt: "Missing goods receipt",
+  review: "Review required",
+};
+
+export function Matching({
+  result,
+  currency,
+}: {
+  result: NonNullable<Invoice["matching"]>;
+  currency: string | null;
+}) {
   return (
-    <span
-      className={"badge " + (label === "Check details" ? "warning" : status)}
-    >
-      {label}
-    </span>
+    <section className="matching">
+      <h3>Three-way match</h3>
+      <dl className="grid gap-3 grid-cols-2 mt-3">
+        <div>
+          <dt>Purchase order</dt>
+          <dd>{result.po_number ?? "Unavailable"}</dd>
+        </div>
+        <div>
+          <dt>Goods receipts</dt>
+          <dd>{result.receipt_ids.join(", ") || "None linked"}</dd>
+        </div>
+      </dl>
+      {result.status === "matched" && (
+        <p className="mt-3">
+          Prices and quantities match. Approval is a separate step.
+        </p>
+      )}
+      {result.issues.map((issue, index) => {
+        const format = (value: string | null) =>
+          issue.kind === "price_mismatch"
+            ? amount(value, currency)
+            : (value ?? "Unavailable");
+        return (
+          <div key={index} className="issue">
+            <strong>
+              {issueLabels[issue.kind]}
+              {issue.line_number && " / Line " + issue.line_number}
+            </strong>
+            <p>{issue.message}</p>
+            {(issue.actual != null ||
+              issue.expected != null ||
+              issue.net_delta != null) && (
+              <dl className="flex flex-wrap gap-x-6 gap-y-2 mt-2">
+                <div>
+                  <dt>
+                    {issue.kind === "quantity_mismatch"
+                      ? "Remaining billable"
+                      : "Expected"}
+                  </dt>
+                  <dd>{format(issue.expected)}</dd>
+                </div>
+                <div>
+                  <dt>Invoiced</dt>
+                  <dd>{format(issue.actual)}</dd>
+                </div>
+                {issue.net_delta != null && (
+                  <div>
+                    <dt>Net difference</dt>
+                    <dd>{amount(issue.net_delta, currency)}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
@@ -64,7 +139,7 @@ export function Details({
         {(status === "processing" || status === "queued") && (
           <>
             <LoaderCircle className="motion-safe:animate-spin" size={17} />
-            Reading your invoice…
+            Processing your invoice…
           </>
         )}
       </div>
@@ -81,6 +156,9 @@ export function Details({
       )}
       {data && (
         <>
+          {invoice.matching && (
+            <Matching result={invoice.matching} currency={data.currency} />
+          )}
           <dl className="grid gap-4 sm:grid-cols-2 my-6">
             {Object.entries({
               Supplier: data.supplier_name,
