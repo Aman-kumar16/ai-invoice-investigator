@@ -1,6 +1,6 @@
 # AI Invoice Investigator
 
-A buyer-side demo for German business-to-business invoices. Version 0.1 covers invoice intake, field extraction and supplier identification. Purchase order matching, investigation and human decisions are future milestones.
+A buyer-side demo for German business-to-business invoices. Version 0.2 adds three-way matching to invoice intake, field extraction and supplier identification. Investigation and human decisions are future milestones.
 
 ## Run locally
 
@@ -17,9 +17,21 @@ Run `docker compose up --build -d --wait`. Open [the invoice register](http://lo
 1. Choose a sample or upload a PDF or XML file up to 5 MiB.
 2. Follow the queued, processing and final status in the register.
 3. Review the supplier, invoice lines, totals and warnings. An unknown supplier is a review outcome.
-4. The two synthetic cases share invoice INV-DEMO-001 for EUR 1,428.00. Their different emails matter in a later investigation milestone. For independent runs use separate browser sessions.
+4. Both PDF cases should be held for the same EUR 200 price difference against PO-001 and GR-001. The two synthetic cases share invoice INV-DEMO-001 for EUR 1,428.00. Their different emails matter in a later investigation milestone. For independent runs use separate browser sessions.
 
 The supported subset covers XRechnung 3.0 invoices in Universal Business Language (UBL) and Cross Industry Invoice (CII) syntax, hybrid ZUGFeRD EN 16931 PDFs with a single invoice XML attachment, and text PDFs. Scans, credit notes and full regulatory conformance validation are outside this increment.
+
+## Three-way matching
+
+Upload the synthetic XML files in `evals/datasets/development/inputs/` in a fresh session. These minimal parser examples do not require a model key.
+
+| File | Expected outcome |
+| --- | --- |
+| partial.xml | Six of ten received units match. Four remain billable. |
+| over.xml | Eleven units exceed the available quantity. |
+| waiting.xml | Order PO-002 has no receipt. |
+
+Matching uses one approved order per invoice and explicit order line references. Only earlier matched invoices in this session reduce available quantities. Price differences, excess quantities and missing receipts put the invoice on hold. Uncertain references require review. Matching never approves payment. Earlier V0.1 records retain their original extraction status until resubmitted.
 
 ## Development
 
