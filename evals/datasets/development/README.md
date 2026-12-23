@@ -9,3 +9,7 @@ Two entirely synthetic development-only twin cases. Not a real-world dataset or 
 Money is represented as decimal strings in EUR, prices exclude VAT. The example uses exact matching (zero tolerance). A formal PO amendment is still needed in A; the AP user cannot perform it. Both cases stay on hold.
 
 Schema and labels are illustrative, not final architecture. These cases are visible development fixtures and must not be used as frozen holdout evaluation cases. Official XML and hybrid PDF fixtures are not bundled.
+
+### Additional V0.2 matching inputs
+
+Run `python generate_matching.py` in this directory to reproduce three minimal Universal Business Language (UBL) inputs. They exercise field extraction and matching, without claiming schema or tax compliance. Use a fresh session for independent cases. See the repository README for expected outcomes.

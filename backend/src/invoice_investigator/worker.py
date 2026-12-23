@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from .db import DemoSession, InvoiceLine, InvoiceRecord, Job, Supplier, engine, now
 from .extraction import ExtractionError, TransientExtractionError, extract, validate_invoice
+from .matching import match_invoice
 from .schemas import InvoiceData
 
 MAX_ATTEMPTS = 3
@@ -99,7 +100,9 @@ def save_result(db: Session, invoice: InvoiceRecord, data: InvoiceData) -> None:
     if not invoice.supplier_id:
         warnings.append("No unique matching supplier in demo records.")
     invoice.warnings = warnings
-    invoice.validation_status = "needs_review" if warnings else "extracted"
+    result = match_invoice(db, invoice, data)
+    invoice.matching = result.model_dump()
+    invoice.validation_status = result.status
     for position, line in enumerate(data.lines, 1):
         db.add(
             InvoiceLine(

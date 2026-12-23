@@ -6,7 +6,16 @@ from decimal import Decimal
 from functools import lru_cache
 from uuid import uuid4
 
-from sqlalchemy import JSON, DateTime, ForeignKey, LargeBinary, Numeric, String, create_engine
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    LargeBinary,
+    Numeric,
+    String,
+    create_engine,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -65,6 +74,7 @@ class InvoiceRecord(Base):
     vat_total: Mapped[Decimal | None] = mapped_column(Numeric(23, 8))
     gross_total: Mapped[Decimal | None] = mapped_column(Numeric(23, 8))
     validation_status: Mapped[str] = mapped_column(default="pending")
+    matching: Mapped[dict | None] = mapped_column(JSON)
     extracted: Mapped[dict | None] = mapped_column(JSON)
     warnings: Mapped[list[str]] = mapped_column(JSON, default=list)
     job: Mapped["Job"] = relationship(lazy="joined", innerjoin=True)
@@ -96,3 +106,45 @@ class Job(Base):
     attempts: Mapped[int] = mapped_column(default=0)
     available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     error: Mapped[str | None]
+
+
+class PurchaseOrder(Base):
+    __tablename__ = "purchase_orders"
+
+    number: Mapped[str] = mapped_column(primary_key=True)
+    supplier_id: Mapped[str] = mapped_column(ForeignKey("suppliers.id"))
+    currency: Mapped[str]
+    issued_date: Mapped[date]
+    status: Mapped[str]
+    lines: Mapped[list["OrderLine"]] = relationship()
+
+
+class OrderLine(Base):
+    __tablename__ = "purchase_order_lines"
+
+    po_number: Mapped[str] = mapped_column(ForeignKey("purchase_orders.number"), primary_key=True)
+    number: Mapped[str] = mapped_column(primary_key=True)
+    description: Mapped[str]
+    quantity: Mapped[Decimal] = mapped_column(Numeric(23, 8))
+    unit: Mapped[str]
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(23, 8))
+    receipts: Mapped[list["Receipt"]] = relationship(lazy="selectin")
+
+
+class Receipt(Base):
+    """One row per goods receipt and purchase order line."""
+
+    __tablename__ = "goods_receipts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["po_number", "line_number"],
+            ["purchase_order_lines.po_number", "purchase_order_lines.number"],
+        ),
+    )
+
+    receipt_id: Mapped[str] = mapped_column(primary_key=True)
+    po_number: Mapped[str] = mapped_column(primary_key=True)
+    line_number: Mapped[str] = mapped_column(primary_key=True)
+    received_date: Mapped[date]
+    quantity: Mapped[Decimal] = mapped_column(Numeric(23, 8))
+    unit: Mapped[str]

@@ -2,7 +2,7 @@
 
 import re
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, field_validator
 
@@ -56,3 +56,19 @@ class InvoiceData(_Fields):
     vat_total: Amount
     gross_total: Amount
     lines: list[Line]
+
+
+class MatchIssue(BaseModel):
+    kind: Literal["price_mismatch", "quantity_mismatch", "missing_receipt", "review"]
+    line_number: str | None
+    message: str
+    expected: str | None
+    actual: str | None
+    net_delta: str | None
+
+
+class MatchingResult(BaseModel):
+    status: Literal["matched", "hold", "review"]
+    po_number: str | None
+    receipt_ids: list[str]
+    issues: list[MatchIssue]

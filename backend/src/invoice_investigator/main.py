@@ -16,9 +16,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .db import DemoSession, InvoiceRecord, Job, engine, now
-from .schemas import InvoiceData
+from .schemas import InvoiceData, MatchingResult
 
-app = FastAPI(title="AI Invoice Investigator", version="0.1.0")
+app = FastAPI(title="AI Invoice Investigator", version="0.2.0")
 api = APIRouter(prefix="/api/v1")
 MAX_SIZE = 5 * 1024**2
 SESSION_TTL = timedelta(hours=2)
@@ -35,6 +35,7 @@ class Invoice(BaseModel):
     supplier_id: str | None
     warnings: list[str]
     data: InvoiceData | None
+    matching: MatchingResult | None
 
 
 def view(row: InvoiceRecord) -> Invoice:
@@ -48,6 +49,7 @@ def view(row: InvoiceRecord) -> Invoice:
             "supplier_id": row.supplier_id,
             "warnings": row.warnings,
             "data": row.extracted,
+            "matching": row.matching,
         }
     )
 
