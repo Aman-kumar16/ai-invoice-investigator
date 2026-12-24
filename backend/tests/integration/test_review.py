@@ -6,7 +6,6 @@ from pathlib import Path
 from threading import Barrier
 
 import pytest
-
 from fastapi.testclient import TestClient
 
 from invoice_investigator.jobs import intake, investigation
