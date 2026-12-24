@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 
 from ..db.models import InvoiceLine, InvoiceRecord, PurchaseOrder
 from ..invoices.schemas import InvoiceData
-from .rules import compare, review
-from .schemas import MatchingResult
+from .duplicates import duplicate_issue
+from .rules import charge_issues, compare, review
+from .schemas import MatchingResult, MatchIssue
 from .updates import order_snapshot
 
 
@@ -36,14 +37,33 @@ def match_invoice(db: Session, invoice: InvoiceRecord, data: InvoiceData) -> Mat
         )
         .with_for_update()
     )
+    issues = charge_issues(data)
+    duplicate = duplicate_issue(db, invoice)
+    if duplicate:
+        issues.append(duplicate)
     if not order or order.currency != data.currency:
-        reason = (
-            "No approved order for this supplier and reference."
-            if not order
-            else "Check the invoice and order currencies."
-        )
+        if not data.po_number or (invoice.supplier_id and not order):
+            issues.append(
+                MatchIssue(
+                    kind="invalid_order",
+                    line_number=None,
+                    message="Purchase order reference is missing."
+                    if not data.po_number
+                    else "No approved order matches this supplier and reference.",
+                    expected=None,
+                    actual=None,
+                    net_delta=None,
+                )
+            )
+        elif not invoice.supplier_id:
+            issues.append(review("Identify the supplier before checking the order."))
+        else:
+            issues.append(review("Check the invoice and order currencies."))
         return MatchingResult(
-            status="review", po_number=data.po_number, receipt_ids=[], issues=[review(reason)]
+            status="hold" if any(i.kind != "review" for i in issues) else "review",
+            po_number=data.po_number,
+            receipt_ids=[],
+            issues=issues,
         )
     history = db.execute(
         select(InvoiceLine.po_line_number, InvoiceLine.quantity)
@@ -54,4 +74,6 @@ def match_invoice(db: Session, invoice: InvoiceRecord, data: InvoiceData) -> Mat
     for number, quantity in history:
         if number and quantity:
             billed[number] += quantity
-    return compare(data, order_snapshot(order, invoice.demo_update), billed, invoice.warnings)
+    return compare(
+        data, order_snapshot(order, invoice.demo_update), billed, invoice.warnings, issues
+    )

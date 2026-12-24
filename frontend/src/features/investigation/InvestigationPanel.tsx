@@ -15,9 +15,11 @@ export function InvestigationPanel({
   disabled,
   error,
   historical,
+  mode,
 }: InvestigationActions & {
   job: Invoice["investigation"];
   historical?: boolean;
+  mode?: NonNullable<Invoice["matching"]>["investigation_mode"];
 }) {
   const result = job?.result;
   const pending =
@@ -26,13 +28,15 @@ export function InvestigationPanel({
     <section className="investigation" aria-labelledby="investigation-heading">
       <h3 id="investigation-heading" className="flex items-center gap-2">
         <Search size={17} aria-hidden />
-        {historical ? "Previous AI investigation" : "AI investigation"}
+        {historical ? "Previous investigation" : "Investigation"}
       </h3>
       {!job && !submitting && (
         <>
           <p id="investigation-notice">
-            Investigating sends matched invoice details and retrieved evidence
-            to Gemini. The invoice stays on hold.
+            {mode === "local"
+              ? "This check uses local records only."
+              : "Investigating sends matched invoice details and retrieved evidence to Gemini."}{" "}
+            The invoice stays on hold.
           </p>
           <button
             className="primary"

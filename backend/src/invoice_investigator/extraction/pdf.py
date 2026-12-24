@@ -9,7 +9,7 @@ from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
 from ..infrastructure import gemini
-from ..invoices.schemas import InvoiceData
+from ..invoices.schemas import Charge, InvoiceData
 from .errors import ExtractionError, TransientExtractionError
 from .xml import parse_xml
 
@@ -19,7 +19,17 @@ Use null for absent or ambiguous fields. Never guess, calculate or invent values
 Dates YYYY-MM-DD. Decimal strings use a dot without grouping. Use ISO currency codes.
 Line prices are net. VAT rate is a percentage (19 means 19%). Convert units such as
 Stk. to C62. PO means purchase order. Preserve identifiers including leading zeros.
-Gross total is the invoice total including VAT, not the outstanding balance."""
+Gross total is the invoice total including VAT, not the outstanding balance.
+List explicit extra fees in charges with the net amount, stated reason and PO line number
+(null for invoice-wide charges). Exclude VAT, discounts, normal prices and repeated totals.
+Use [] if there are no fees. Set adjustments_need_review to true for discounts, ambiguous
+adjustments or a charge with a different currency. Otherwise set it to false."""
+
+
+class _Transcription(InvoiceData):
+    # A new extraction must explicitly report whether there were fees or discounts.
+    charges: list[Charge]
+    adjustments_need_review: bool
 
 
 def _model_invoice(text: str) -> InvoiceData:
@@ -35,11 +45,11 @@ def _model_invoice(text: str) -> InvoiceData:
                 config=types.GenerateContentConfig(
                     system_instruction=_INSTRUCTIONS,
                     response_mime_type="application/json",
-                    response_json_schema=InvoiceData.model_json_schema(),
+                    response_json_schema=_Transcription.model_json_schema(),
                     max_output_tokens=8192,
                 ),
             )
-        return InvoiceData.model_validate_json(response.text or "")
+        return _Transcription.model_validate_json(response.text or "")
     except (errors.ServerError, httpx.TransportError):
         raise TransientExtractionError("PDF extraction is temporarily unavailable.") from None
     except errors.APIError as exc:

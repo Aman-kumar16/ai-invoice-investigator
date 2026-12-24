@@ -1,10 +1,12 @@
 """EN 16931 invoice-field mapping, limited to XRechnung 3 and Factur-X EN16931."""
 
+import re
 from datetime import datetime
+from decimal import Decimal
 
 from lxml import etree
 
-from ..invoices.schemas import InvoiceData, Line
+from ..invoices.schemas import Charge, InvoiceData, Line
 from .errors import ExtractionError
 
 UBL = "urn:oasis:names:specification:ubl:schema:xsd:"
@@ -39,6 +41,60 @@ def _vat_id(party, path):
     return None
 
 
+def _read_adjustments(data: InvoiceData, nodes, *, line: Line | None = None) -> None:
+    for node in nodes:
+        ubl = node.tag == f"{{{NS['a']}}}AllowanceCharge"
+        indicator = "b:ChargeIndicator" if ubl else "m:ChargeIndicator/d:Indicator"
+        amount = "b:Amount" if ubl else "m:ActualAmount"
+        reason = "b:AllowanceChargeReason" if ubl else "m:Reason"
+        # A false indicator means a discount. We cannot reconcile discounts yet.
+        if len(node.findall(indicator, NS)) != 1 or _get(node, indicator) not in ("true", "1"):
+            data.adjustments_need_review = True
+            continue
+        if line and not line.po_line_number:
+            data.adjustments_need_review = True
+        value = _get(node, amount)
+        if len(node.findall(amount, NS)) != 1 or _get(node, amount, "currencyID") not in (
+            None,
+            data.currency,
+        ):
+            value = None
+        data.charges.append(
+            Charge(
+                amount=value,
+                reason=_get(node, reason),
+                line_number=line.po_line_number if line else None,
+            )
+        )
+
+
+def _check_adjustment_totals(data: InvoiceData, node, prefix: str) -> None:
+    allowances = node.findall(prefix + "AllowanceTotalAmount", NS)
+    if allowances:
+        discount = _get(node, prefix + "AllowanceTotalAmount") or ""
+        if len(allowances) != 1 or not re.fullmatch(r"0+(?:\.0+)?", discount):
+            data.adjustments_need_review = True
+
+    path = prefix + "ChargeTotalAmount"
+    # The header total repeats document charges. Line fees are already in the line totals.
+    totals = node.findall(path, NS)
+    if not totals:
+        return
+    total = Charge(amount=_get(node, path), reason=None, line_number=None)
+    if (
+        len(totals) != 1
+        or _get(node, path, "currencyID") not in (None, data.currency)
+        or not total.amount
+        or Decimal(total.amount) < 0
+    ):
+        data.adjustments_need_review = True
+    elif data.charges:
+        if sum(Decimal(c.amount) for c in data.charges if c.amount) != Decimal(total.amount):
+            data.adjustments_need_review = True
+    elif Decimal(total.amount) > 0:
+        data.charges.append(total)
+
+
 def _ubl(root):
     seller = "a:AccountingSupplierParty/a:Party/"
     buyer = "a:AccountingCustomerParty/a:Party/"
@@ -54,7 +110,8 @@ def _ubl(root):
         ),
         None,
     )
-    return InvoiceData(
+    items = root.findall("a:InvoiceLine", NS)
+    data = InvoiceData(
         invoice_number=_get(root, "b:ID"),
         invoice_date=_get(root, "b:IssueDate"),
         supplier_name=_get(root, seller + "a:PartyLegalEntity/b:RegistrationName")
@@ -78,9 +135,14 @@ def _ubl(root):
                 net_amount=_get(item, "b:LineExtensionAmount"),
                 vat_rate=_get(item, "a:Item/a:ClassifiedTaxCategory/b:Percent"),
             )
-            for item in root.findall("a:InvoiceLine", NS)
+            for item in items
         ],
     )
+    _read_adjustments(data, root.findall("a:AllowanceCharge", NS))
+    _check_adjustment_totals(data, root, totals + "b:")
+    for item, line in zip(items, data.lines, strict=True):
+        _read_adjustments(data, item.findall("a:AllowanceCharge", NS), line=line)
+    return data
 
 
 def _date(root, path):
@@ -112,7 +174,8 @@ def _cii(root):
     line_agreement = "m:SpecifiedLineTradeAgreement/"
     quantity = "m:SpecifiedLineTradeDelivery/m:BilledQuantity"
     line_settlement = "m:SpecifiedLineTradeSettlement/"
-    return InvoiceData(
+    items = transaction.findall("m:IncludedSupplyChainTradeLineItem", NS)
+    data = InvoiceData(
         invoice_number=_get(root, "r:ExchangedDocument/m:ID"),
         invoice_date=_date(root, "r:ExchangedDocument/m:IssueDateTime"),
         supplier_name=_get(transaction, agreement + "m:SellerTradeParty/m:Name"),
@@ -150,9 +213,15 @@ def _cii(root):
                     item, line_settlement + "m:ApplicableTradeTax/m:RateApplicablePercent"
                 ),
             )
-            for item in transaction.findall("m:IncludedSupplyChainTradeLineItem", NS)
+            for item in items
         ],
     )
+    adjustments = "m:SpecifiedTradeAllowanceCharge"
+    _read_adjustments(data, transaction.findall(settlement + adjustments, NS))
+    _check_adjustment_totals(data, transaction, totals + "m:")
+    for item, line in zip(items, data.lines, strict=True):
+        _read_adjustments(data, item.findall(line_settlement + adjustments, NS), line=line)
+    return data
 
 
 def parse_xml(content: bytes, *, hybrid: bool = False) -> InvoiceData:

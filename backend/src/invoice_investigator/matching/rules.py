@@ -19,14 +19,42 @@ def amount(value: Decimal) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
+def charge_issues(data: InvoiceData) -> list[MatchIssue]:
+    # The demo orders contain no approved fees. A difference in totals alone
+    # cannot tell us whether the invoice includes an extra charge.
+    return [
+        MatchIssue(
+            kind="unexpected_charge",
+            line_number=charge.line_number,
+            message="Verify this extra charge against the agreed terms."
+            + (f" Reason: {charge.reason}" if charge.reason else ""),
+            expected="0",
+            actual=charge.amount,
+            net_delta=charge.amount,
+        )
+        for charge in data.charges
+        if charge.amount and Decimal(charge.amount) > 0
+    ]
+
+
 def compare(
-    data: InvoiceData, order: PurchaseOrder, billed: dict[str, Decimal], warnings: list[str]
+    data: InvoiceData,
+    order: PurchaseOrder,
+    billed: dict[str, Decimal],
+    warnings: list[str],
+    extra_issues: list[MatchIssue] | None = None,
 ) -> MatchingResult:
     issues: list[MatchIssue] = []
     receipt_ids: set[str] = set()
     lines = {line.number: line for line in order.lines}
     quantities: dict[str, Decimal] = defaultdict(Decimal)
-    net = Decimal(0)
+    # Line extensions already include their fees. Add each fee once to the
+    # base prices when checking the invoice total.
+    fees: dict[str | None, Decimal] = defaultdict(Decimal)
+    for charge in data.charges:
+        if charge.amount:
+            fees[charge.line_number] += Decimal(charge.amount)
+    net = sum(fees.values(), Decimal(0))
     if warnings or not data.lines:
         issues.append(review("Resolve extraction warnings before accepting this match."))
     if data.buyer_name and data.buyer_name.casefold() != "demo einkauf gmbh":
@@ -56,8 +84,10 @@ def compare(
         price = Decimal(item.unit_price)
         quantities[number] += qty
         net += qty * price
-        if not item.net_amount or Decimal(item.net_amount) != qty * price:
-            issues.append(review("Line amount differs from quantity times unit price.", number))
+        if not item.net_amount or Decimal(item.net_amount) != qty * price + fees.get(
+            number, Decimal(0)
+        ):
+            issues.append(review("Check the line amount against quantity, price and fees.", number))
         if price != line.unit_price:
             issues.append(
                 MatchIssue(
@@ -71,6 +101,7 @@ def compare(
             )
     if data.net_total and len(quantities) and net != Decimal(data.net_total):
         issues.append(review("Check the net total and any adjustments."))
+    # Several invoice rows can use one order line. Check their combined quantity once.
     for number, requested in quantities.items():
         line = lines[number]
         receipt_ids.update(r.receipt_id for r in line.receipts)
@@ -103,6 +134,7 @@ def compare(
                     net_delta=None,
                 )
             )
+    issues.extend(extra_issues or [])
     result = MatchingResult(
         status="matched", po_number=order.number, receipt_ids=sorted(receipt_ids), issues=issues
     )

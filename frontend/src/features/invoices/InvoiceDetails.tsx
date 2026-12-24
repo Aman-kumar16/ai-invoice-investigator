@@ -71,7 +71,11 @@ export function InvoiceDetails({
       {data && (
         <>
           {invoice.matching && (
-            <Matching result={invoice.matching} currency={data.currency} />
+            <Matching
+              result={invoice.matching}
+              currency={data.currency}
+              onOpen={review.onOpen}
+            />
           )}
           {(invoice.investigation ||
             (invoice.matching?.status === "hold" &&
@@ -79,6 +83,7 @@ export function InvoiceDetails({
               invoice.review.decision === "pending")) && (
             <InvestigationPanel
               job={invoice.investigation}
+              mode={invoice.matching?.investigation_mode}
               historical={
                 invoice.matching?.status !== "hold" ||
                 invoice.review.decision !== "pending"

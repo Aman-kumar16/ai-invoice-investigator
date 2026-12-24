@@ -16,6 +16,7 @@ test("review a missing receipt through final approval", async ({ page }) => {
     data: { lines: [], invoice_number: "INV-1" },
     matching: {
       status: "hold",
+      investigation_mode: "gemini",
       po_number: "PO-002",
       issues: [],
       receipt_ids: [],

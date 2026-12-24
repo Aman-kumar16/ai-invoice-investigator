@@ -22,6 +22,7 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
     review: pendingReview,
     matching: {
       status: "hold",
+      investigation_mode: "gemini",
       po_number: "PO-001",
       receipt_ids: ["GR-001"],
       issues: [
