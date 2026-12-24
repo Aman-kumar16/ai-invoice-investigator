@@ -105,7 +105,7 @@ def test_invalid_fields_and_inconsistent_totals():
     ],
 )
 def test_bad_files(body, name):
-    with patch("invoice_investigator.extraction.pdf.genai.Client") as client:
+    with patch("invoice_investigator.infrastructure.gemini.genai.Client") as client:
         with pytest.raises(ExtractionError):
             extract(body, name)
         client.assert_not_called()
@@ -113,13 +113,13 @@ def test_bad_files(body, name):
 
 # A plain PDF is read as text; model output is always checked locally.
 def test_pdf(monkeypatch):
-    file = Path(__file__).parents[2] / "evals/datasets/development/inputs/invoice.pdf"
+    file = Path(__file__).parents[3] / "evals/datasets/development/inputs/invoice.pdf"
     body = file.read_bytes()
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(ExtractionError, match="API key"):
         extract(body, file.name)
     monkeypatch.setenv("GEMINI_API_KEY", "unit-test")
-    with patch("invoice_investigator.extraction.pdf.genai.Client") as client:
+    with patch("invoice_investigator.infrastructure.gemini.genai.Client") as client:
         generate = client.return_value.__enter__.return_value.models.generate_content
         generate.return_value.text = extract(UBL, "a.xml").model_dump_json()
         assert extract(body, file.name).invoice_number == "INV-001"

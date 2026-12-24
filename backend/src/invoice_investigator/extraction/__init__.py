@@ -3,7 +3,7 @@
 from decimal import Decimal
 from pathlib import Path
 
-from ..schemas import InvoiceData
+from ..invoices.schemas import InvoiceData
 from .errors import ExtractionError, TransientExtractionError
 from .pdf import parse_pdf
 from .xml import parse_xml

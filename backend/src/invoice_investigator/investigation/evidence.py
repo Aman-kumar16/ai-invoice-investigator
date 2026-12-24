@@ -1,24 +1,14 @@
 """Build a read-only evidence snapshot. No database or filesystem handles reach the model."""
 
 import json
-import os
-from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .db import InvoiceLine, InvoiceRecord, PurchaseOrder
-from .schemas import Citation, MatchingResult
-
-SAMPLES = {"DEV-PRICE-A", "DEV-PRICE-B"}
-
-
-def sample_directory() -> Path:
-    return Path(
-        os.getenv(
-            "SAMPLE_DIR", Path(__file__).resolve().parents[3] / "evals/datasets/development/inputs"
-        )
-    )
+from ..db.models import InvoiceLine, InvoiceRecord, PurchaseOrder
+from ..matching.schemas import MatchingResult
+from ..samples import SAMPLES, sample_directory
+from .schemas import Citation
 
 
 def correspondence(invoice: InvoiceRecord) -> list[Citation]:

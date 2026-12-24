@@ -5,8 +5,8 @@ import httpx
 import pytest
 from google.genai import types
 
-from invoice_investigator.investigator import InvestigationError, investigate
-from invoice_investigator.schemas import Citation
+from invoice_investigator.investigation.agent import InvestigationError, investigate
+from invoice_investigator.investigation.schemas import Citation
 
 FACTS = {"po_number": "PO-1", "issues": [{"kind": "price_mismatch"}]}
 ORDER = Citation(id="PO-1", title="Order", text="EUR 100 per item.")
@@ -17,7 +17,7 @@ EVIDENCE = {"order": [ORDER], "correspondence": [EMAIL]}
 @pytest.fixture
 def model(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-only")
-    with patch("invoice_investigator.investigator.genai.Client") as client:
+    with patch("invoice_investigator.infrastructure.gemini.genai.Client") as client:
         yield client.return_value.__enter__.return_value.models.generate_content
 
 
@@ -147,7 +147,7 @@ def test_budget_overflow(model):
 
 def test_safe_telemetry(model, monkeypatch, caplog):
     # Logs contain timing, usage, model and validated tool names without invoice details.
-    caplog.set_level("INFO", logger="invoice_investigator.investigator")
+    caplog.set_level("INFO", logger="invoice_investigator.investigation.agent")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-test")
     lookup = tools("order", "correspondence")
     lookup.usage_metadata = types.GenerateContentResponseUsageMetadata(total_token_count=123)

@@ -1,10 +1,7 @@
 """Intake records. All database timestamps are UTC."""
 
-import os
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
-from functools import lru_cache
-from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
@@ -14,26 +11,10 @@ from sqlalchemy import (
     LargeBinary,
     Numeric,
     String,
-    create_engine,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-
-def now() -> datetime:
-    return datetime.now(UTC)
-
-
-def new_id() -> str:
-    return str(uuid4())
-
-
-@lru_cache
-def engine():
-    return create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True, hide_parameters=True)
-
-
-class Base(DeclarativeBase):
-    pass
+from .session import Base, new_id, now
 
 
 class DemoSession(Base):

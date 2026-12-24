@@ -6,10 +6,11 @@ from datetime import timedelta
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from .db import DemoSession, InvestigationRecord, InvoiceRecord, engine, now
-from .evidence import snapshot
-from .investigator import investigate
-from .schemas import Findings
+from ..db.models import DemoSession, InvestigationRecord, InvoiceRecord
+from ..db.session import engine, now
+from ..investigation.agent import investigate
+from ..investigation.evidence import snapshot
+from ..investigation.schemas import Findings
 
 log = logging.getLogger(__name__)
 

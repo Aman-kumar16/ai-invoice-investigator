@@ -4,12 +4,12 @@ import os
 from io import BytesIO
 
 import httpx
-from google import genai
 from google.genai import errors, types
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
-from ..schemas import InvoiceData
+from ..infrastructure import gemini
+from ..invoices.schemas import InvoiceData
 from .errors import ExtractionError, TransientExtractionError
 from .xml import parse_xml
 
@@ -28,12 +28,9 @@ def _model_invoice(text: str) -> InvoiceData:
         raise ExtractionError("Text PDF extraction requires a configured Gemini API key.")
     try:
         # Keep retries under worker control and never expose provider payloads to clients.
-        options = types.HttpOptions(
-            timeout=30_000, retry_options=types.HttpRetryOptions(attempts=1)
-        )
-        with genai.Client(api_key=key, http_options=options) as client:
+        with gemini.client(key, 30000) as client:
             response = client.models.generate_content(
-                model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+                model=gemini.model_name(),
                 contents=text,
                 config=types.GenerateContentConfig(
                     system_instruction=_INSTRUCTIONS,

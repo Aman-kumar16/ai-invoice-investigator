@@ -12,6 +12,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from ..infrastructure import gemini
 from .schemas import Citation, Findings
 
 log = logging.getLogger(__name__)
@@ -126,7 +127,7 @@ def _resolve(facts: dict, records: dict[str, list[Citation]], decision: _Decisio
 
 
 def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]]) -> Findings:
-    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    model = gemini.model_name()
     records: dict[str, list[Citation]] = {}
     needed = {"order"}
     for issue in facts["issues"]:
@@ -209,9 +210,8 @@ def investigate(facts: dict, evidence: dict[str, list[Citation]]) -> Findings:
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise InvestigationError("Investigation service unavailable.")
-    options = types.HttpOptions(timeout=25000, retry_options=types.HttpRetryOptions(attempts=1))
     try:
-        with genai.Client(api_key=key, http_options=options) as client:
+        with gemini.client(key, 25000) as client:
             return _run(client, facts, evidence)
     except _OverBudget:
         return _uncertain("The evidence exceeds the review size limit.", [])
