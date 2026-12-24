@@ -487,3 +487,58 @@ dd,
   outline: 3px solid #138573;
   outline-offset: 3px;
 }
+.review,
+.audit {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.review p {
+  margin-top: 4px;
+}
+.review fieldset {
+  margin-top: 12px;
+}
+.review label,
+.audit summary {
+  font-weight: 600;
+}
+.review :is(select, textarea, input) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid #bacbd3;
+  border-radius: 8px;
+  padding: 10px;
+  background: white;
+  font-size: 16px;
+  font-weight: 400;
+}
+.review :is(select, textarea, input):focus-visible,
+.audit summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.review input::file-selector-button {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 8px;
+  cursor: pointer;
+}
+.review .primary {
+  margin: 0;
+  white-space: normal;
+}
+.review button:disabled {
+  cursor: not-allowed;
+}
+.audit summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.audit ol,
+.audit li summary {
+  margin-top: 8px;
+}

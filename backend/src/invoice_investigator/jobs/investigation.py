@@ -6,7 +6,7 @@ from datetime import timedelta
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..db.models import DemoSession, InvestigationRecord, InvoiceRecord
+from ..db.models import AuditEvent, DemoSession, InvestigationRecord, InvoiceRecord
 from ..db.session import engine, now
 from ..investigation.agent import investigate
 from ..investigation.evidence import snapshot
@@ -30,11 +30,14 @@ def claim() -> str | None:
             return None
         job.status = "processing"
         job.started_at = now()
+        db.add(
+            AuditEvent(invoice_id=job.invoice_id, actor="system", action="investigation_started")
+        )
         return job.invoice_id
 
 
 def expire_stalled(db: Session) -> None:
-    db.execute(
+    expired = db.scalars(
         update(InvestigationRecord)
         .where(
             InvestigationRecord.status == "processing",
@@ -45,7 +48,10 @@ def expire_stalled(db: Session) -> None:
             finished_at=now(),
             error="Investigation timed out.",
         )
+        .returning(InvestigationRecord.invoice_id)
     )
+    for key in expired:
+        db.add(AuditEvent(invoice_id=key, actor="system", action="investigation_timed_out"))
 
 
 def finish(invoice_id: str, result: Findings | None) -> None:
@@ -70,6 +76,11 @@ def finish(invoice_id: str, result: Findings | None) -> None:
         else:
             job.status = "completed"
             job.result = result.model_dump()
+        db.add(
+            AuditEvent(
+                invoice_id=job.invoice_id, actor="system", action="investigation_" + job.status
+            )
+        )
 
 
 def process_one() -> bool:

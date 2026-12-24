@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pendingReview } from "../fixtures/review";
 
 // Exercise a queued upload through its completed details on a narrow screen.
 test("upload and revisit the extracted invoice", async ({ page }) => {
@@ -18,6 +19,7 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
       currency: "EUR",
     },
     status: "completed",
+    review: pendingReview,
     matching: {
       status: "hold",
       po_number: "PO-001",

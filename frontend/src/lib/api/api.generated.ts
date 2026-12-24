@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoices/{invoice_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Review */
+        post: operations["record_review_api_v1_invoices__invoice_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/samples/{case_id}": {
         parameters: {
             query?: never;
@@ -111,6 +128,24 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Event */
+        Event: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor */
+            actor: string;
+            /** Action */
+            action: string;
+            /** Note */
+            note: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+        };
         /** Findings */
         Findings: {
             /** Cause */
@@ -142,6 +177,7 @@ export interface components {
         };
         /** Invoice */
         Invoice: {
+            review: components["schemas"]["Review"];
             /** Id */
             id: string;
             /** Filename */
@@ -242,6 +278,38 @@ export interface components {
             /** Issues */
             issues: components["schemas"]["MatchIssue"][];
         };
+        /** Review */
+        Review: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "pending" | "approved" | "rejected" | "superseded";
+            /** Resolution */
+            resolution: ("open" | "awaiting_action" | "resolved") | null;
+            /** Recipient */
+            recipient: ("procurement" | "receiving" | "supplier" | "approver") | null;
+            /** Available Update */
+            available_update: ("procurement" | "receiving") | null;
+            /** Replaces */
+            replaces: string | null;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** History */
+            history: components["schemas"]["Event"][];
+        };
+        /** ReviewRequest */
+        ReviewRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "note" | "approve" | "reject" | "escalate" | "revalidate" | "apply_update";
+            /** Note */
+            note?: string | null;
+            /** Recipient */
+            recipient?: ("procurement" | "receiving" | "supplier" | "approver") | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -306,7 +374,9 @@ export interface operations {
     };
     upload_api_v1_invoices_post: {
         parameters: {
-            query?: never;
+            query?: {
+                replaces?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -347,6 +417,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_review_api_v1_invoices__invoice_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

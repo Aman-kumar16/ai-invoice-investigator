@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { listInvoices, type Invoice } from "../../lib/api/invoices";
 import { useInvoiceRegister } from "./useInvoiceRegister";
+import { pendingReview } from "../../../tests/fixtures/review";
 
 vi.mock("../../lib/api/invoices", () => ({ listInvoices: vi.fn() }));
 
@@ -17,6 +18,7 @@ const invoice: Invoice = {
   matching: null,
   investigation: null,
   data: null,
+  review: pendingReview,
 };
 
 afterEach(() => {

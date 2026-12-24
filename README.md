@@ -1,6 +1,6 @@
 # AI Invoice Investigator
 
-A buyer-side demo for German business-to-business invoices. Version 0.3 adds on-demand evidence investigation to invoice extraction and three-way matching. Human decisions and formal resolution remain future work.
+A buyer-side demo for German business-to-business invoices. Version 0.4 adds human decisions, escalation, corrected invoices, revalidation and an audit history to the matching and investigation workflow.
 
 ## Run locally
 
@@ -31,13 +31,21 @@ Upload the synthetic XML files in `evals/datasets/development/inputs/` in a fres
 | over.xml | Eleven units exceed the available quantity. |
 | waiting.xml | Order PO-002 has no receipt. |
 
-Matching uses one approved order per invoice and explicit order line references. Only earlier matched invoices in this session reduce available quantities. Price differences, excess quantities and missing receipts put the invoice on hold. Uncertain references require review. Matching never approves payment. Earlier V0.1 records retain their original extraction status until resubmitted.
+Matching uses one approved order per invoice and explicit order line references. Other matched invoices in this session reserve quantities until rejected or superseded. Approval keeps the reservation. Price differences, excess quantities and missing receipts put the invoice on hold. Uncertain references require review. Matching never approves payment. Earlier V0.1 records retain their original extraction status until resubmitted.
 
 ## Evidence investigation
 
 From a held invoice, choose **Investigate** and expand the sources when the result appears. Sample A links an agreed increase to an unchanged purchase order. Sample B links a rejected increase to a supplier correction. Manually uploaded invoices never inherit the sample emails, even for an identical PDF. Missing or unreliable evidence should trigger human review.
 
 The browser starts a background investigation with `POST /api/v1/invoices/{id}/investigate`. The invoice register and detail responses include its independent status and findings. One investigation per invoice prevents repeated clicks from spending additional quota. A failed or timed-out run stays visible. To try again, submit a fresh invoice. No recommendation approves an invoice, amends records or sends messages.
+
+## Human review
+
+The register shows the latest outcome. Reviewers can add notes, record an escalation with a reason and responsible party, reject with a reason, or approve a match. Approval and rejection are final simulated decisions. Escalations send no messages. An investigation remains advisory and a successful recheck still needs a separate approval.
+
+For a missing receipt on PO-002, Receiving can supply a simulated receipt. For the agreed price in sample A, Procurement can supply a simulated purchase order amendment. These predefined responses apply to the selected invoice only. They leave the shared orders and receipts unchanged. Revalidation uses the current quantity reservations and retains any outstanding discrepancies.
+
+A reviewer can link a corrected upload to an unresolved invoice. The reviewer is responsible for selecting the correct document. Successful extraction supersedes the original even if the correction has its own hold. Failed processing leaves the original open. The audit history covers events recorded since the migration and expires with the anonymous session.
 
 ## Development
 

@@ -4,9 +4,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, UploadFile
 
-from ..db.models import InvestigationRecord, InvoiceRecord
+from ..db.models import AuditEvent, InvestigationRecord, InvoiceRecord
 from ..invoices.intake import MAX_SIZE, IntakeError, enqueue
 from ..invoices.repository import find_for_session, list_for_session
+from ..review.replacements import submit_replacement
+from ..review.schemas import ReviewRequest
+from ..review.service import Conflict, review
 from ..samples import SAMPLES, sample_directory
 from .dependencies import Database, SessionId
 from .responses import Invoice, view
@@ -43,11 +46,31 @@ def get_invoice(invoice_id: UUID, db: Database, sid: SessionId) -> Invoice:
 
 
 @api.post("/invoices", status_code=202)
-def upload(file: UploadFile, db: Database, sid: SessionId) -> Invoice:
+def upload(file: UploadFile, db: Database, sid: SessionId, replaces: UUID | None = None) -> Invoice:
     name = (file.filename or "").replace("\\", "/").split("/")[-1].strip()
     if len(name) > 255 or not name.isprintable():
         raise HTTPException(400, "Invalid filename.")
-    return _submit(db, sid, name, file.file.read(MAX_SIZE + 1))
+    if replaces is None:
+        return _submit(db, sid, name, file.file.read(MAX_SIZE + 1))
+    original = _invoice(db, sid, replaces, lock=True)
+    try:
+        return view(submit_replacement(db, original, name, file.file.read(MAX_SIZE + 1)))
+    except Conflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except IntakeError as exc:
+        raise HTTPException(exc.status, str(exc)) from exc
+
+
+@api.post("/invoices/{invoice_id}/review")
+def record_review(
+    invoice_id: UUID, request: ReviewRequest, db: Database, sid: SessionId
+) -> Invoice:
+    row = _invoice(db, sid, invoice_id, lock=True)
+    try:
+        review(db, row, request)
+    except Conflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return view(row)
 
 
 @api.post("/samples/{case_id}", status_code=202)
@@ -65,9 +88,15 @@ def sample(case_id: str, db: Database, sid: SessionId) -> Invoice:
 @api.post("/invoices/{invoice_id}/investigate", status_code=202)
 def investigate_invoice(invoice_id: UUID, db: Database, sid: SessionId) -> Invoice:
     row = _invoice(db, sid, invoice_id, lock=True)
-    if row.job.status != "completed" or row.validation_status != "hold":
+    if (
+        row.decision != "pending"
+        or row.replaced_by
+        or row.job.status != "completed"
+        or row.validation_status != "hold"
+    ):
         raise HTTPException(409, "Only held invoices can be investigated.")
     if row.investigation is None:
         row.investigation = InvestigationRecord()
+        row.history.append(AuditEvent(actor="reviewer", action="investigation_requested"))
         db.flush()
     return view(row)

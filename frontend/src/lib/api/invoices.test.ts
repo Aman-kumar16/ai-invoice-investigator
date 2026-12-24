@@ -25,3 +25,18 @@ it("handles an HTML gateway failure", async () => {
   );
   await expect(listInvoices()).rejects.toThrow("unavailable");
 });
+
+// Correction uploads must use the same file validation and identify the original.
+it("links a corrected upload", async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({ id: "new" }));
+  vi.stubGlobal("fetch", fetch);
+  await expect(upload(new File(["test"], "wrong.txt"), "abc")).rejects.toThrow(
+    "Choose",
+  );
+  await upload(new File(["data"], "corrected.xml"), "abc");
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/v1/invoices?replaces=abc",
+    expect.objectContaining({ method: "POST", body: expect.any(FormData) }),
+  );
+});

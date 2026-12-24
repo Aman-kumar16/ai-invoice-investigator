@@ -3,13 +3,26 @@
 from collections import defaultdict
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import Session
 
 from ..db.models import InvoiceLine, InvoiceRecord, PurchaseOrder
 from ..invoices.schemas import InvoiceData
 from .rules import compare, review
 from .schemas import MatchingResult
+from .updates import order_snapshot
+
+
+def billed_invoices(invoice: InvoiceRecord) -> tuple[ColumnElement[bool], ...]:
+    """Keep availability and investigation history aligned, including on revalidation."""
+    return (
+        InvoiceRecord.session_id == invoice.session_id,
+        InvoiceRecord.supplier_id == invoice.supplier_id,
+        InvoiceRecord.po_number == invoice.po_number,
+        InvoiceRecord.id != invoice.id,
+        InvoiceRecord.validation_status == "matched",
+        InvoiceRecord.decision.not_in(("rejected", "superseded")),
+    )
 
 
 def match_invoice(db: Session, invoice: InvoiceRecord, data: InvoiceData) -> MatchingResult:
@@ -35,15 +48,10 @@ def match_invoice(db: Session, invoice: InvoiceRecord, data: InvoiceData) -> Mat
     history = db.execute(
         select(InvoiceLine.po_line_number, InvoiceLine.quantity)
         .join(InvoiceRecord)
-        .where(
-            InvoiceRecord.session_id == invoice.session_id,
-            InvoiceRecord.po_number == order.number,
-            InvoiceRecord.id != invoice.id,
-            InvoiceRecord.validation_status == "matched",
-        )
+        .where(*billed_invoices(invoice))
     )
     billed: dict[str, Decimal] = defaultdict(Decimal)
     for number, quantity in history:
         if number and quantity:
             billed[number] += quantity
-    return compare(data, order, billed, invoice.warnings)
+    return compare(data, order_snapshot(order, invoice.demo_update), billed, invoice.warnings)

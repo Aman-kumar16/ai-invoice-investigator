@@ -1,6 +1,8 @@
 import { InvoiceStatus } from "./InvoiceStatus";
 import { Matching } from "../matching/Matching";
 import { InvoiceFields } from "./InvoiceFields";
+import { ReviewPanel, type ReviewActions } from "../review/ReviewPanel";
+import { AuditHistory } from "../review/AuditHistory";
 import {
   InvestigationPanel,
   type InvestigationActions,
@@ -12,11 +14,15 @@ import type { Invoice } from "../../lib/api/invoices";
 export function InvoiceDetails({
   invoice,
   investigation,
+  review,
+  offline,
   close,
 }: {
   invoice: Invoice;
   close: () => void;
   investigation: InvestigationActions;
+  review: ReviewActions;
+  offline: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -47,6 +53,11 @@ export function InvoiceDetails({
         )}
       </div>
       {error && <p className="error">{error}</p>}
+      {offline && (
+        <p className="error" role="alert">
+          {offline}
+        </p>
+      )}
       {warnings.length > 0 && (
         <div className="warnings">
           {warnings.map((warning, i) => (
@@ -62,15 +73,24 @@ export function InvoiceDetails({
           {invoice.matching && (
             <Matching result={invoice.matching} currency={data.currency} />
           )}
-          {invoice.matching?.status === "hold" && (
+          {(invoice.investigation ||
+            (invoice.matching?.status === "hold" &&
+              !invoice.review.replaced_by &&
+              invoice.review.decision === "pending")) && (
             <InvestigationPanel
               job={invoice.investigation}
+              historical={
+                invoice.matching?.status !== "hold" ||
+                invoice.review.decision !== "pending"
+              }
               {...investigation}
             />
           )}
-          <InvoiceFields data={data} supplierId={supplier_id} />
         </>
       )}
+      <ReviewPanel invoice={invoice} {...review} />
+      <AuditHistory history={invoice.review.history} />
+      {data && <InvoiceFields data={data} supplierId={supplier_id} />}
     </dialog>
   );
 }

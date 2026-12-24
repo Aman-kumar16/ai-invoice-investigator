@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import {
   investigate,
   listInvoices,
+  reviewInvoice,
+  upload,
+  type ReviewRequest,
   type Invoice,
 } from "../../lib/api/invoices";
 
@@ -24,9 +27,12 @@ export function useInvoiceRegister() {
   const [open, setOpen] = useState<string>();
   const [error, setError] = useState("");
   const [offline, setOffline] = useState("");
-  const [sending, setSending] = useState<string>();
+  const [sending, setSending] = useState<
+    "upload" | "investigation" | "review"
+  >();
   const [requestError, setRequestError] = useState<{
     id: string;
+    kind: "investigation" | "review";
     message: string;
   }>();
   const [refresh, setRefresh] = useState(0);
@@ -58,10 +64,10 @@ export function useInvoiceRegister() {
 
   async function submit(
     action: () => Promise<Invoice>,
-    investigationId?: string,
+    kind: "upload" | "investigation" | "review",
   ) {
-    if (sending || !invoices) return;
-    setSending(investigationId ?? "upload");
+    if (sending || !invoices) return false;
+    setSending(kind);
     setRequestError(undefined);
     setError("");
     try {
@@ -70,14 +76,29 @@ export function useInvoiceRegister() {
         result,
         ...(current ?? []).filter((i) => i.id !== result.id),
       ]);
-      if (!investigationId) setOpen(result.id);
+      if (kind === "upload") setOpen(result.id);
+      else if (result.id !== open)
+        setOpen((current) => (current === open ? result.id : current));
+      return true;
     } catch (e) {
-      if (investigationId)
-        setRequestError({ id: investigationId, message: message(e) });
+      if (kind !== "upload" && open)
+        setRequestError({ id: open, kind, message: message(e) });
       else setError(message(e));
+      return false;
     } finally {
       setSending(undefined);
     }
+  }
+
+  function controls(kind: "review" | "investigation") {
+    return {
+      submitting: sending === kind,
+      disabled: !!sending || !!offline,
+      error:
+        requestError?.id === open && requestError?.kind === kind
+          ? requestError.message
+          : "",
+    };
   }
 
   return {
@@ -87,18 +108,27 @@ export function useInvoiceRegister() {
     offline,
     submittingUpload: sending === "upload",
     busy: !!sending,
-    submitUpload: (action: () => Promise<Invoice>) => submit(action),
+    submitUpload: async (action: () => Promise<Invoice>) => {
+      await submit(action, "upload");
+    },
     refreshList: () => setRefresh((r) => r + 1),
     openInvoice: (id: string) => setOpen(id),
     closeInvoice: () => setOpen(undefined),
     investigation: selected
       ? {
-          onStart: () => submit(() => investigate(selected.id), selected.id),
-          submitting: sending === selected.id,
-          disabled: !!sending || !!offline,
-          error:
-            offline ||
-            (requestError?.id === selected.id ? requestError.message : ""),
+          ...controls("investigation"),
+          onStart: () =>
+            submit(() => investigate(selected.id), "investigation"),
+        }
+      : undefined,
+    review: selected
+      ? {
+          ...controls("review"),
+          onReview: (request: ReviewRequest) =>
+            submit(() => reviewInvoice(selected.id, request), "review"),
+          onReplace: (file: File) =>
+            submit(() => upload(file, selected.id), "review"),
+          onOpen: setOpen,
         }
       : undefined,
   };
