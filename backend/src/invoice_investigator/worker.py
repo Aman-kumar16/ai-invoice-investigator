@@ -10,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from . import investigation_jobs
 from .db import DemoSession, InvoiceLine, InvoiceRecord, Job, Supplier, engine, now
 from .extraction import ExtractionError, TransientExtractionError, extract, validate_invoice
 from .matching import match_invoice
@@ -30,6 +31,7 @@ class Work:
 
 def cleanup() -> None:
     with Session(engine()) as db, db.begin():
+        investigation_jobs.expire_stalled(db)
         db.execute(delete(DemoSession).where(DemoSession.expires_at <= now()))
 
 
@@ -163,13 +165,18 @@ def process_one() -> bool:
 
 
 def run() -> None:
+    metrics = logging.getLogger("invoice_investigator.investigator")
+    metrics.setLevel(logging.INFO)
+    metrics.addHandler(logging.StreamHandler())
+    metrics.propagate = False
     next_cleanup = 0.0
     while True:
         try:
             if time.monotonic() >= next_cleanup:
                 cleanup()
                 next_cleanup = time.monotonic() + 30
-            if not process_one():
+            processed = process_one()
+            if not investigation_jobs.process_one() and not processed:
                 time.sleep(1)
         except SQLAlchemyError:
             log.error("Database operation failed. Retrying shortly.")

@@ -1,3 +1,7 @@
+import {
+  InvestigationPanel,
+  type InvestigationActions,
+} from "./InvestigationPanel";
 import { useEffect, useRef } from "react";
 import { X, LoaderCircle, TriangleAlert } from "lucide-react";
 import type { Invoice } from "./api";
@@ -110,10 +114,12 @@ export function Matching({
 
 export function Details({
   invoice,
+  investigation,
   close,
 }: {
   invoice: Invoice;
   close: () => void;
+  investigation: InvestigationActions;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -158,6 +164,12 @@ export function Details({
         <>
           {invoice.matching && (
             <Matching result={invoice.matching} currency={data.currency} />
+          )}
+          {invoice.matching?.status === "hold" && (
+            <InvestigationPanel
+              job={invoice.investigation}
+              {...investigation}
+            />
           )}
           <dl className="grid gap-4 sm:grid-cols-2 my-6">
             {Object.entries({

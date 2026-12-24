@@ -4,6 +4,7 @@ x-backend: &backend
   environment: &common
     DATABASE_URL: postgresql+psycopg://investigator:${POSTGRES_PASSWORD:?Set a local alphanumeric database password in .env}@db/invoices
     SAMPLE_DIR: /samples
+    SESSION_COOKIE: ${SESSION_COOKIE:-invoice_session}
   depends_on:
     db:
       condition: service_healthy

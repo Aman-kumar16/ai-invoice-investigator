@@ -35,6 +35,34 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
     },
   };
   let submitted = false;
+  let requests = 0;
+  let polls = 0;
+  const pending = { status: "processing", result: null, error: null };
+  const completed = {
+    status: "completed",
+    error: null,
+    result: {
+      cause: "Changed unit price",
+      uncertain: false,
+      gaps: [],
+      recommendation: "Ask procurement to review the order",
+      citations: [
+        {
+          id: "EMAIL-A",
+          title: "Purchase terms",
+          text: "Confirmed by procurement.",
+        },
+      ],
+    },
+  };
+  await page.route("**/api/v1/invoices/1/investigate", (route) => {
+    expect(route.request().method()).toBe("POST");
+    requests++;
+    return route.fulfill({
+      status: 202,
+      json: { ...invoice, investigation: { ...pending, status: "queued" } },
+    });
+  });
   await page.route("**/api/v1/invoices", (route) => {
     if (route.request().method() === "POST") {
       submitted = true;
@@ -46,7 +74,14 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
         json: { ...invoice, status: "queued", data: null, matching: null },
       });
     }
-    return route.fulfill({ json: submitted ? [invoice] : [] });
+    const investigation = requests
+      ? ++polls === 1
+        ? pending
+        : completed
+      : null;
+    return route.fulfill({
+      json: submitted ? [{ ...invoice, investigation }] : [],
+    });
   });
   await page.goto("/");
   await expect(page.getByText(/will appear/)).toBeVisible();
@@ -57,10 +92,19 @@ test("upload and revisit the extracted invoice", async ({ page }) => {
   });
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("SUP-001")).toBeVisible();
-  await expect(dialog.getByText("On hold")).toBeVisible();
+  await expect(dialog.getByText("On hold", { exact: true })).toBeVisible();
   await expect(dialog.getByText("GR-001")).toBeVisible();
   await expect(dialog.getByText(/100\.00/)).toBeVisible();
   await expect(dialog.getByText(/^.20\.00$/)).toBeVisible();
+  // The invoice stays held while the separate investigation finishes.
+  expect(requests).toBe(0);
+  await dialog.getByRole("button", { name: "Investigate" }).click();
+  await expect(dialog.getByText("Reviewing evidence...")).toBeVisible();
+  await expect(dialog.getByText("Changed unit price")).toBeVisible();
+  await dialog.getByText("EMAIL-A").click();
+  await expect(dialog.getByText("Confirmed by procurement.")).toBeVisible();
+  await expect(dialog.getByText("On hold", { exact: true })).toBeVisible();
+  expect(requests).toBe(1);
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );

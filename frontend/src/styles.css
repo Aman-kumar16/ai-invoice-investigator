@@ -443,3 +443,47 @@ dd,
 .issue dd {
   font-variant-numeric: tabular-nums;
 }
+
+.investigation {
+  margin-top: 16px;
+  padding: 16px;
+  background: #f3fbf9;
+  border: 1px solid #bce3d8;
+  border-radius: 12px;
+}
+.investigation h3,
+.investigation strong {
+  color: #075c50;
+}
+.investigation h4 {
+  font-size: 14px;
+  font-weight: 650;
+  margin-top: 14px;
+}
+.investigation p,
+.investigation ul {
+  margin-top: 5px;
+}
+.investigation ul {
+  color: var(--muted);
+  font-size: 14px;
+}
+.investigation .primary {
+  margin-top: 12px;
+}
+.investigation details {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.investigation summary {
+  cursor: pointer;
+  color: #264852;
+}
+.investigation summary:focus-visible {
+  outline: 3px solid #138573;
+  outline-offset: 3px;
+}
