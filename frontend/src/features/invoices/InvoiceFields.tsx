@@ -47,6 +47,20 @@ export function InvoiceFields({
           </div>
         ))
       )}
+      {!!data.charges?.length && (
+        <>
+          <h3 className="mt-4">Extra charges</h3>
+          {data.charges.map((charge, index) => (
+            <div className="line" key={index}>
+              <div>
+                <strong>{charge.reason || "Reason unavailable"}</strong>
+                {charge.line_number && <p>PO line {charge.line_number}</p>}
+              </div>
+              <strong>{amount(charge.amount, data.currency)}</strong>
+            </div>
+          ))}
+        </>
+      )}
       <dl className="totals">
         {Object.entries({
           Net: data.net_total,

@@ -4,15 +4,20 @@ const issueLabels = {
   price_mismatch: "Unit price mismatch",
   quantity_mismatch: "Quantity mismatch",
   missing_receipt: "Missing goods receipt",
+  invalid_order: "Missing or invalid purchase order",
+  duplicate_invoice: "Possible duplicate invoice",
+  unexpected_charge: "Unexpected charge",
   review: "Review required",
 };
 
 export function Matching({
   result,
   currency,
+  onOpen,
 }: {
   result: NonNullable<Invoice["matching"]>;
   currency: string | null;
+  onOpen: (id: string) => void;
 }) {
   return (
     <section className="matching">
@@ -33,8 +38,9 @@ export function Matching({
         </p>
       )}
       {result.issues.map((issue, index) => {
+        const relatedId = issue.related_invoice_id;
         const format = (value: string | null) =>
-          issue.kind === "price_mismatch"
+          issue.kind === "price_mismatch" || issue.kind === "unexpected_charge"
             ? amount(value, currency)
             : (value ?? "Unavailable");
         return (
@@ -44,6 +50,14 @@ export function Matching({
               {issue.line_number && " / Line " + issue.line_number}
             </strong>
             <p>{issue.message}</p>
+            {relatedId && (
+              <button
+                className="underline mt-2"
+                onClick={() => onOpen(relatedId)}
+              >
+                View related invoice
+              </button>
+            )}
             {(issue.actual != null ||
               issue.expected != null ||
               issue.net_delta != null) && (

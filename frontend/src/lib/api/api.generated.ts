@@ -119,6 +119,15 @@ export interface components {
              */
             file: string;
         };
+        /** Charge */
+        Charge: {
+            /** Amount */
+            amount: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Line Number */
+            line_number: string | null;
+        };
         /** Citation */
         Citation: {
             /** Id */
@@ -228,6 +237,13 @@ export interface components {
             gross_total: string | null;
             /** Lines */
             lines: components["schemas"]["Line"][];
+            /** Charges */
+            charges?: components["schemas"]["Charge"][];
+            /**
+             * Adjustments Need Review
+             * @default false
+             */
+            adjustments_need_review: boolean;
         };
         /** Line */
         Line: {
@@ -252,7 +268,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "price_mismatch" | "quantity_mismatch" | "missing_receipt" | "review";
+            kind: "price_mismatch" | "quantity_mismatch" | "missing_receipt" | "invalid_order" | "duplicate_invoice" | "unexpected_charge" | "review";
+            /** Related Invoice Id */
+            related_invoice_id?: string | null;
             /** Line Number */
             line_number: string | null;
             /** Message */
@@ -277,6 +295,11 @@ export interface components {
             receipt_ids: string[];
             /** Issues */
             issues: components["schemas"]["MatchIssue"][];
+            /**
+             * Investigation Mode
+             * @enum {string}
+             */
+            readonly investigation_mode: "local" | "gemini";
         };
         /** Review */
         Review: {
