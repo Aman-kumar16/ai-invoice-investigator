@@ -4,7 +4,7 @@ import re
 from datetime import date
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 
 def _decimal(value: str) -> str | None:
@@ -43,6 +43,12 @@ class Line(_Fields):
     vat_rate: Amount
 
 
+class Charge(_Fields):
+    amount: Amount
+    reason: str | None
+    line_number: str | None
+
+
 class InvoiceData(_Fields):
     invoice_number: str | None
     invoice_date: IsoDate
@@ -56,3 +62,6 @@ class InvoiceData(_Fields):
     vat_total: Amount
     gross_total: Amount
     lines: list[Line]
+    # Older saved invoices have no adjustment fields.
+    charges: list[Charge] = Field(default_factory=list)
+    adjustments_need_review: bool = False
