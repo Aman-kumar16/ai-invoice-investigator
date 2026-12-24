@@ -58,6 +58,12 @@ class InvoiceRecord(Base):
     matching: Mapped[dict | None] = mapped_column(JSON)
     extracted: Mapped[dict | None] = mapped_column(JSON)
     warnings: Mapped[list[str]] = mapped_column(JSON, default=list)
+    decision: Mapped[str] = mapped_column(default="pending", server_default="pending")
+    recipient: Mapped[str | None]
+    demo_update: Mapped[str | None]
+    replaces: Mapped[str | None] = mapped_column(ForeignKey("invoices.id", ondelete="SET NULL"))
+    replaced_by: Mapped[str | None] = mapped_column(ForeignKey("invoices.id", ondelete="SET NULL"))
+    history: Mapped[list["AuditEvent"]] = relationship(lazy="selectin", order_by="AuditEvent.id")
     investigation: Mapped["InvestigationRecord | None"] = relationship(lazy="selectin")
     job: Mapped["Job"] = relationship(lazy="joined", innerjoin=True)
 
@@ -143,3 +149,17 @@ class InvestigationRecord(Base):
     status: Mapped[str] = mapped_column(default="queued", index=True)
     result: Mapped[dict | None] = mapped_column(JSON)
     error: Mapped[str | None]
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    invoice_id: Mapped[str] = mapped_column(
+        ForeignKey("invoices.id", ondelete="CASCADE"), index=True
+    )
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    actor: Mapped[str]
+    action: Mapped[str]
+    note: Mapped[str | None]
+    details: Mapped[dict] = mapped_column(JSON, default=dict)

@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 
 from ..db.models import InvoiceLine, InvoiceRecord, PurchaseOrder
 from ..matching.schemas import MatchingResult
+from ..matching.service import billed_invoices
+from ..matching.updates import order_snapshot
 from ..samples import SAMPLES, sample_directory
 from .schemas import Citation
 
@@ -43,6 +45,7 @@ def snapshot(db: Session, invoice: InvoiceRecord) -> tuple[dict, dict[str, list[
     order = db.get(PurchaseOrder, invoice.po_number)
     if not order or order.supplier_id != invoice.supplier_id:
         raise ValueError("No matching supplier order")
+    order = order_snapshot(order, invoice.demo_update)
     facts = {
         "invoice_number": invoice.invoice_number,
         "currency": invoice.currency,
@@ -63,13 +66,7 @@ def snapshot(db: Session, invoice: InvoiceRecord) -> tuple[dict, dict[str, list[
     prior = db.execute(
         select(InvoiceRecord.id, InvoiceLine.po_line_number, InvoiceLine.quantity)
         .join(InvoiceLine)
-        .where(
-            InvoiceRecord.session_id == invoice.session_id,
-            InvoiceRecord.supplier_id == invoice.supplier_id,
-            InvoiceRecord.po_number == order.number,
-            InvoiceRecord.validation_status == "matched",
-            InvoiceRecord.created_at < invoice.created_at,
-        )
+        .where(*billed_invoices(invoice))
         .order_by(InvoiceRecord.created_at, InvoiceLine.position)
     )
     history: dict[str, list[str]] = {}

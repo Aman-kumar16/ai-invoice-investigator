@@ -9,9 +9,12 @@ from ..db.models import InvoiceRecord
 from ..investigation.schemas import Investigation
 from ..invoices.schemas import InvoiceData
 from ..matching.schemas import MatchingResult
+from ..review.schemas import Review
+from ..review.service import describe
 
 
 class Invoice(BaseModel):
+    review: Review
     id: str
     filename: str
     created_at: datetime
@@ -28,6 +31,7 @@ def view(row: InvoiceRecord) -> Invoice:
     return Invoice.model_validate(
         {
             "id": row.id,
+            "review": describe(row),
             "filename": row.filename,
             "created_at": row.created_at.replace(tzinfo=UTC),
             "status": row.job.status,

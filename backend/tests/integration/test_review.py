@@ -1,6 +1,11 @@
 """Exercise review through the public endpoints and real intake worker."""
 
+import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
+
+import pytest
 
 from fastapi.testclient import TestClient
 
@@ -169,3 +174,37 @@ def test_pending_work(client):
     review(client, path, "reject", note="Too soon", expected=409)
     review(client, path, "revalidate", expected=409)
     upload(client, "partial", replaces=key, expected=409)
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Requires PostgreSQL row locks")
+def test_competing_decisions(client):
+    # Two reviewers cannot both close the same matched invoice.
+    path = upload(client, "partial")
+    ready = Barrier(2)
+
+    def submit(action):
+        ready.wait(timeout=10)
+        return client.post(
+            path + "/review", json={"action": action, "note": "Final decision"}
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(submit, ["approve", "reject"])) == [200, 409]
+    history = client.get(path).json()["review"]["history"]
+    assert sum(event["action"] in ("approve", "reject") for event in history) == 1
+
+
+def test_replacement_in_progress(client):
+    # Do not lose the old invoice to a second correction or a racing terminal decision.
+    path = upload(client, "over")
+    key = client.get(path).json()["id"]
+    response = client.post(
+        REGISTER,
+        params={"replaces": key},
+        files={"file": ("partial.xml", (INPUTS / "partial.xml").read_bytes())},
+    )
+    assert response.status_code == 202
+    upload(client, "partial", replaces=key, expected=409)
+    review(client, path, "reject", note="Late decision", expected=409)
+    assert intake.process_one()
+    assert client.get(path).json()["review"]["decision"] == "superseded"

@@ -5,7 +5,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..db.models import DemoSession, InvoiceRecord, Job
+from ..db.models import AuditEvent, DemoSession, InvoiceRecord, Job
 
 
 class IntakeError(ValueError):
@@ -35,6 +35,9 @@ def enqueue(db: Session, sid: str, filename: str, content: bytes, sample_id=None
         raise IntakeError(429, "Session limit reached (20 invoices).")
     row = InvoiceRecord(
         session_id=sid, filename=filename, content=content, sample_id=sample_id, job=Job()
+    )
+    row.history.append(
+        AuditEvent(actor="reviewer", action="submitted", details={"filename": filename})
     )
     db.add(row)
     db.flush()

@@ -7,11 +7,12 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db.models import DemoSession, InvoiceRecord, Job
+from ..db.models import AuditEvent, DemoSession, InvoiceRecord, Job
 from ..db.session import engine, now
 from ..extraction import ExtractionError, TransientExtractionError, extract
 from ..invoices.processing import save_result
 from ..invoices.schemas import InvoiceData
+from ..review.replacements import finish_replacement
 
 MAX_ATTEMPTS = 3
 LEASE = timedelta(minutes=5)
@@ -47,8 +48,19 @@ def claim() -> Work | None:
         if job.attempts >= MAX_ATTEMPTS:
             job.status = "failed"
             job.error = "Processing timed out. Please resubmit the invoice."
+            expired = db.get(InvoiceRecord, job.invoice_id)
+            if expired:
+                record_outcome(db, expired)
             return None
         job.attempts += 1
+        db.add(
+            AuditEvent(
+                invoice_id=job.invoice_id,
+                actor="system",
+                action="processing",
+                details={"attempt": job.attempts},
+            )
+        )
         job.status = "processing"
         job.available_at = now() + LEASE
         return Work(job.invoice_id, job.attempts, content, filename)
@@ -78,6 +90,23 @@ def finish(work: Work, data: InvoiceData | None = None, error: str | None = None
         else:
             record.job.status = "failed"
             record.job.error = error
+        record_outcome(db, record)
+
+
+def record_outcome(db: Session, record: InvoiceRecord) -> None:
+    record.history.append(
+        AuditEvent(
+            actor="system",
+            action=record.job.status,
+            details={
+                "matching": record.matching,
+                "error": record.job.error,
+                "replaces": record.replaces,
+            },
+        )
+    )
+    if record.job.status in ("completed", "failed"):
+        finish_replacement(db, record)
 
 
 def process_one() -> bool:
