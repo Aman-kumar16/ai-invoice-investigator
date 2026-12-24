@@ -1,4 +1,4 @@
-# V0.4 code walkthrough
+# V0.5 code walkthrough
 
 Start with one invoice. Upload `evals/datasets/development/inputs/over.xml` for a deterministic quantity hold, or use sample A to see an email-backed price investigation. The sample and investigation consume Gemini quota.
 
@@ -14,6 +14,8 @@ Backend paths below start in `backend/src/invoice_investigator/`. Frontend paths
 | Queue a document | `api/routes.py` | `invoices/intake.py` enforces size, file signature and session quota. The invoice and job commit together. |
 | Extract fields | `worker.py` | `jobs/intake.py` leases work. `extraction/` returns the shared `invoices/schemas.py` representation. |
 | Match the order | `invoices/processing.py` | `suppliers.py` identifies the supplier. `matching/service.py` locks the order and reads prior billing. `matching/rules.py` compares prices, receipts and quantities. |
+| Check repeated numbers and fees | `matching/duplicates.py` looks for an active invoice in the same session. | `matching/rules.py` checks explicit charges separately from price and quantity. |
+| Explain a local hold | `matching/schemas.py` selects the investigation mode used by the worker and browser. | `investigation/local.py` explains the hold without calling a model. |
 | Investigate a hold | `jobs/investigation.py` | `investigation/evidence.py` scopes available records. `investigation/agent.py` selects sources and validates citations. `infrastructure/gemini.py` shares provider settings with extraction. |
 | Display findings | `api/responses.py` | `features/invoices/InvoiceDetails.tsx` presents matching and investigation independently. |
 | Review or escalate | `features/review/ReviewForm.tsx` submits a command. | `review/schemas.py` validates the request. The route locks the session invoice and `review/service.py` checks the transition. |

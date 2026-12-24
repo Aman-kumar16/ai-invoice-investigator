@@ -1,6 +1,6 @@
 # AI Invoice Investigator
 
-A buyer-side demo for German business-to-business invoices. Version 0.4 adds human decisions, escalation, corrected invoices, revalidation and an audit history to the matching and investigation workflow.
+A buyer-side demo for German business-to-business invoices. Version 0.5 covers six invoice exceptions, with investigation, human decisions, corrections, revalidation and a session audit history.
 
 ## Run locally
 
@@ -8,7 +8,7 @@ Install Docker Desktop with Linux containers. In the repository root, copy `.env
 
 - Set `POSTGRES_PASSWORD` to a new random alphanumeric value before first startup. Keep it unchanged for the existing database volume.
 - Set `GEMINI_API_KEY` to enable text PDF extraction, including the sample PDF. Leave it empty for XML-only development.
-- Use only synthetic, non-sensitive documents. Plain PDF text goes to Gemini. XML extraction stays local. Starting an investigation sends selected invoice facts and retrieved evidence to Gemini. Never commit the environment file.
+- Use only synthetic, non-sensitive documents. Plain PDF text goes to Gemini. XML extraction stays local. The investigation notice identifies whether a check stays local or sends selected invoice facts and retrieved evidence to Gemini. Never commit the environment file.
 
 Run `docker compose up --build -d --wait`. Open [the invoice register](http://localhost:5173) or [the API reference](http://localhost:8000/docs). Run `docker compose down` to stop without deleting the database volume. After changing the model or key, run `docker compose up -d worker`.
 
@@ -17,7 +17,7 @@ Run `docker compose up --build -d --wait`. Open [the invoice register](http://lo
 1. Choose a sample or upload a PDF or XML file up to 5 MiB.
 2. Follow the queued, processing and final status in the register.
 3. Review the supplier, invoice lines, totals and warnings. An unknown supplier is a review outcome.
-4. Both PDF cases should be held for the same EUR 200 price difference against PO-001 and GR-001. The two synthetic cases share invoice INV-DEMO-001 for EUR 1,428.00. Choose **Investigate** on each held invoice to compare the two procurement emails and the recommended next steps. For independent runs use separate browser sessions.
+4. Both PDF cases should be held for the same EUR 200 price difference against PO-001 and GR-001. The two synthetic cases share invoice INV-DEMO-001 for EUR 1,428.00. Choose **Investigate** on each held invoice to compare the two procurement emails and the recommended next steps. Use separate browser sessions for the two samples. In one session the second submission is also a possible duplicate and uses local checks.
 
 The supported subset covers XRechnung 3.0 invoices in Universal Business Language (UBL) and Cross Industry Invoice (CII) syntax, hybrid ZUGFeRD EN 16931 PDFs with a single invoice XML attachment, and text PDFs. Scans, credit notes and full regulatory conformance validation are outside this increment.
 
@@ -30,10 +30,19 @@ Upload the synthetic XML files in `evals/datasets/development/inputs/` in a fres
 | partial.xml | Six of ten received units match. Four remain billable. |
 | over.xml | Eleven units exceed the available quantity. |
 | waiting.xml | Order PO-002 has no receipt. |
+| invalid-order.xml | No approved purchase order matches PO-999. |
+| charge.xml | A freight fee of 10 euros requires confirmation. |
+| partial.xml twice | The second upload is a possible duplicate and exceeds the remaining quantity. |
+
+Use a fresh session per scenario. The seeded orders allow no extra fees. A positive charge on a line or document puts the invoice on hold. Missing or invalid order references also create holds. If the supplier cannot be identified, the order check requires review. Different totals alone do not establish that a fee exists.
+
+Duplicate checks compare the supplier and invoice number across orders in one session, ignoring letter case. The reviewer can open the related document and reject a confirmed repeat. Rejected and superseded invoices no longer block a recheck. Corrections can keep the number of the invoice they replace. No fuzzy matching or external billing history is used.
 
 Matching uses one approved order per invoice and explicit order line references. Other matched invoices in this session reserve quantities until rejected or superseded. Approval keeps the reservation. Price differences, excess quantities and missing receipts put the invoice on hold. Uncertain references require review. Matching never approves payment. Earlier V0.1 records retain their original extraction status until resubmitted.
 
 ## Evidence investigation
+
+For a possible duplicate, missing or invalid order, or unexpected charge, the investigator uses local records only. This includes mixed holds. The reviewer must verify any other discrepancies. For price and delivery cases without those flags, the investigator uses Gemini.
 
 From a held invoice, choose **Investigate** and expand the sources when the result appears. Sample A links an agreed increase to an unchanged purchase order. Sample B links a rejected increase to a supplier correction. Manually uploaded invoices never inherit the sample emails, even for an identical PDF. Missing or unreliable evidence should trigger human review.
 
