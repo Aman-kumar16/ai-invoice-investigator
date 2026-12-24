@@ -17,6 +17,7 @@ export function InvoiceRegisterPage() {
     openInvoice,
     closeInvoice,
     investigation,
+    review,
   } = useInvoiceRegister();
   return (
     <main className="wrap">
@@ -62,9 +63,12 @@ export function InvoiceRegisterPage() {
         onRefresh={refreshList}
         onOpen={openInvoice}
       />
-      {selected && investigation && (
+      {selected && investigation && review && (
         <InvoiceDetails
+          key={selected.id}
           invoice={selected}
+          review={review}
+          offline={offline}
           investigation={investigation}
           close={closeInvoice}
         />

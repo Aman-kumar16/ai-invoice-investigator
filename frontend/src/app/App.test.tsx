@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
+import { pendingReview } from "../../tests/fixtures/review";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -43,6 +44,7 @@ it.each([
           filename: "demo.xml",
           created_at: "2026-12-23T12:00:00Z",
           status: "completed",
+          review: pendingReview,
           warnings: [],
           matching: status ? { status } : null,
         },

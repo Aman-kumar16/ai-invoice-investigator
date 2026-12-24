@@ -14,7 +14,11 @@ export function InvestigationPanel({
   submitting,
   disabled,
   error,
-}: InvestigationActions & { job: Invoice["investigation"] }) {
+  historical,
+}: InvestigationActions & {
+  job: Invoice["investigation"];
+  historical?: boolean;
+}) {
   const result = job?.result;
   const pending =
     submitting || job?.status === "queued" || job?.status === "processing";
@@ -22,7 +26,7 @@ export function InvestigationPanel({
     <section className="investigation" aria-labelledby="investigation-heading">
       <h3 id="investigation-heading" className="flex items-center gap-2">
         <Search size={17} aria-hidden />
-        AI investigation
+        {historical ? "Previous AI investigation" : "AI investigation"}
       </h3>
       {!job && !submitting && (
         <>
@@ -61,15 +65,18 @@ export function InvestigationPanel({
       )}
       {job?.status === "failed" && (
         <p role="alert" className="error">
-          {job.error || "Investigation failed."} The invoice remains on hold.
+          {job.error || "Investigation failed."}{" "}
+          {!historical && "The invoice remains on hold."}
         </p>
       )}
       {job?.status === "completed" && result && (
         <>
           <p role="status" className={result.uncertain ? "warnings" : ""}>
-            {result.uncertain
-              ? "Evidence is inconclusive. Human review required."
-              : "Review the evidence before acting. The invoice remains on hold."}
+            {historical
+              ? "These findings describe the original hold."
+              : result.uncertain
+                ? "Evidence is inconclusive. Human review required."
+                : "Review the evidence before acting. The invoice remains on hold."}
           </p>
           <h4>Possible cause</h4>
           <p>{result.cause}</p>
