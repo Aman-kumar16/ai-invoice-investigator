@@ -90,7 +90,9 @@ def test_price_update_does_not_override_quantity(client):
 def test_rejection_releases_quantity(client, monkeypatch):
     # A rejected allocation disappears from evidence and a later recheck can use it.
     first = upload(client, "partial")
-    second = upload(client, "partial")
+    # Use a distinct number so this exercises quantity history, not a duplicate.
+    second = REGISTER + "/" + client.post(SAMPLE).json()["id"]
+    intake.finish(intake.claim(), data=ordered(6))
     assert client.get(second).json()["matching"]["status"] == "hold"
     review(client, first, "escalate", recipient="supplier", note="Check", expected=409)
     review(client, first, "revalidate", expected=409)

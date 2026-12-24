@@ -10,7 +10,9 @@ from ..db.models import AuditEvent, DemoSession, InvestigationRecord, InvoiceRec
 from ..db.session import engine, now
 from ..investigation.agent import investigate
 from ..investigation.evidence import snapshot
+from ..investigation.local import local_findings
 from ..investigation.schemas import Findings
+from ..matching.schemas import MatchingResult
 
 log = logging.getLogger(__name__)
 
@@ -96,8 +98,14 @@ def process_one() -> bool:
             )
             if invoice is None:
                 return True
-            facts, evidence = snapshot(db, invoice)
-        result = investigate(facts, evidence)
+            match = MatchingResult.model_validate(invoice.matching)
+            if match.investigation_mode == "local":
+                result = local_findings(invoice, match)
+            else:
+                facts, evidence = snapshot(db, invoice)
+        # Release the database connection before waiting for a model response.
+        if match.investigation_mode == "gemini":
+            result = investigate(facts, evidence)
     except Exception as exc:  # noqa: BLE001 - contain failures at the worker boundary
         # Never log provider responses, document contents or credentials.
         log.warning("Investigation failed: %s", type(exc).__name__)

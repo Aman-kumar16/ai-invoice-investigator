@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:b="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+ xmlns:a="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">
+ <b:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</b:CustomizationID>
+ <b:ID>DEMO-ORDER</b:ID>
+ <b:IssueDate>2026-12-10</b:IssueDate>
+ <b:InvoiceTypeCode>380</b:InvoiceTypeCode>
+ <b:Note>Synthetic development sample only</b:Note>
+ <b:DocumentCurrencyCode>EUR</b:DocumentCurrencyCode>
+ <a:OrderReference><b:ID>PO-999</b:ID></a:OrderReference>
+ <a:AccountingSupplierParty><a:Party><a:PartyName><b:Name>Demo Technik GmbH</b:Name></a:PartyName></a:Party></a:AccountingSupplierParty>
+ <a:AccountingCustomerParty><a:Party><a:PartyName><b:Name>Demo Einkauf GmbH</b:Name></a:PartyName></a:Party></a:AccountingCustomerParty>
+ <a:TaxTotal><b:TaxAmount currencyID="EUR">114</b:TaxAmount></a:TaxTotal>
+ <a:LegalMonetaryTotal>
+  <b:TaxExclusiveAmount currencyID="EUR">600</b:TaxExclusiveAmount>
+  <b:TaxInclusiveAmount currencyID="EUR">714</b:TaxInclusiveAmount>
+ </a:LegalMonetaryTotal>
+ <a:InvoiceLine>
+  <b:ID>1</b:ID>
+  <b:InvoicedQuantity unitCode="C62">6</b:InvoicedQuantity>
+  <b:LineExtensionAmount currencyID="EUR">600</b:LineExtensionAmount>
+  <a:OrderLineReference><b:LineID>1</b:LineID></a:OrderLineReference>
+  <a:Item><b:Name>USB-C docking station</b:Name><a:ClassifiedTaxCategory><b:Percent>19</b:Percent></a:ClassifiedTaxCategory></a:Item>
+  <a:Price><b:PriceAmount currencyID="EUR">100</b:PriceAmount></a:Price>
+ </a:InvoiceLine>
+</Invoice>

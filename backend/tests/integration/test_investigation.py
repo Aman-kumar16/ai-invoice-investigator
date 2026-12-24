@@ -120,7 +120,9 @@ def test_investigation_history(client, monkeypatch):
     submit(client, ordered(6))
     with TestClient(app) as stranger:
         submit(stranger, ordered(3))
-    submit(client, ordered(5))
+    second = ordered(5)
+    second.invoice_number = "INV-B"
+    submit(client, second)
     held = next(row for row in client.get(REGISTER).json() if row["matching"]["status"] == "hold")
     client.post(REGISTER + "/" + held["id"] + "/investigate")
     seen = []

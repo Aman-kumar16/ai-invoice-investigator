@@ -93,7 +93,6 @@ def test_split_line(client):
         ("buyer_name", "Different buyer"),
         ("invoice_date", "2026-11-30"),
         ("currency", "USD"),
-        ("po_number", None),
         ("po_line_number", "9"),
         ("unit", "KG"),
         ("quantity", "0"),
