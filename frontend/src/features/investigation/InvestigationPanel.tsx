@@ -1,5 +1,5 @@
 import { LoaderCircle, Search } from "lucide-react";
-import type { Invoice } from "./api";
+import type { Invoice } from "../../lib/api/invoices";
 
 export type InvestigationActions = {
   onStart: () => void;

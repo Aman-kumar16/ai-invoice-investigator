@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { ArrowRight, FileText, Upload, LockKeyhole, Mail } from "lucide-react";
-import { selectSample, upload, type Invoice } from "./api";
+import { selectSample, upload, type Invoice } from "../../lib/api/invoices";
 type Props = {
   disabled: boolean;
   onSubmit: (fn: () => Promise<Invoice>) => void;
