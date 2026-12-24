@@ -4,7 +4,7 @@ from datetime import datetime
 
 from lxml import etree
 
-from ..schemas import InvoiceData, Line
+from ..invoices.schemas import InvoiceData, Line
 from .errors import ExtractionError
 
 UBL = "urn:oasis:names:specification:ubl:schema:xsd:"
