@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..db.models import AuditEvent, DemoSession, InvestigationRecord, InvoiceRecord
 from ..db.session import engine, now
+from ..infrastructure.gemini_budget import GeminiLimitReached
 from ..investigation.agent import investigate
 from ..investigation.evidence import snapshot
 from ..investigation.local import local_findings
@@ -56,7 +57,7 @@ def expire_stalled(db: Session) -> None:
         db.add(AuditEvent(invoice_id=key, actor="system", action="investigation_timed_out"))
 
 
-def finish(invoice_id: str, result: Findings | None) -> None:
+def finish(invoice_id: str, result: Findings | None, *, limit_message: str | None = None) -> None:
     with Session(engine()) as db, db.begin():
         job = db.scalar(
             select(InvestigationRecord)
@@ -74,7 +75,7 @@ def finish(invoice_id: str, result: Findings | None) -> None:
         job.finished_at = now()
         if result is None:
             job.status = "failed"
-            job.error = "Investigation unavailable. Review the evidence manually."
+            job.error = limit_message or "Investigation unavailable. Review the evidence manually."
         else:
             job.status = "completed"
             job.result = result.model_dump()
@@ -106,6 +107,9 @@ def process_one() -> bool:
         # Release the database connection before waiting for a model response.
         if match.investigation_mode == "gemini":
             result = investigate(facts, evidence)
+    except GeminiLimitReached as exc:
+        finish(key, None, limit_message=str(exc))
+        return True
     except Exception as exc:  # noqa: BLE001 - contain failures at the worker boundary
         # Never log provider responses, document contents or credentials.
         log.warning("Investigation failed: %s", type(exc).__name__)
