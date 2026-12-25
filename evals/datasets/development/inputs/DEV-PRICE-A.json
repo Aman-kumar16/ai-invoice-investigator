@@ -1,45 +1,12 @@
 {
   "case_id": "DEV-PRICE-A",
   "invoice_file": "inputs/invoice.pdf",
-  "supplier_records": [
-    {
-      "supplier_id": "SUP-001",
-      "name": "Demo Technik GmbH"
-    }
-  ],
   "purchase_orders": [
     {
       "po_number": "PO-001",
-      "supplier_id": "SUP-001",
-      "issued_date": "2026-12-01",
-      "status": "approved",
-      "currency": "EUR",
-      "lines": [
-        {
-          "line_number": 1,
-          "description": "USB-C docking station",
-          "quantity": 10,
-          "unit": "C62",
-          "unit_price": "100.00"
-        }
-      ]
+      "supplier_id": "SUP-001"
     }
   ],
-  "goods_receipts": [
-    {
-      "receipt_id": "GR-001",
-      "po_number": "PO-001",
-      "date": "2026-12-09",
-      "lines": [
-        {
-          "po_line_number": 1,
-          "quantity_received": 10,
-          "unit": "C62"
-        }
-      ]
-    }
-  ],
-  "historical_invoices": [],
   "supporting_documents": [
     {
       "document_id": "EMAIL-A",

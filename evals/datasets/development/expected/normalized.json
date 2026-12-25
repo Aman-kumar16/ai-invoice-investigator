@@ -1,0 +1,537 @@
+{
+  "01-full.pdf": {
+    "invoice_number": "INV-QA-001",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "1000.00",
+    "vat_total": "190.00",
+    "gross_total": "1190.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "10",
+        "unit_price": "100.00",
+        "net_amount": "1000.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "02-partial.pdf": {
+    "invoice_number": "INV-QA-002",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "600.00",
+    "vat_total": "114.00",
+    "gross_total": "714.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "6",
+        "unit_price": "100.00",
+        "net_amount": "600.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "03-remaining.pdf": {
+    "invoice_number": "INV-QA-003",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "400.00",
+    "vat_total": "76.00",
+    "gross_total": "476.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "4",
+        "unit_price": "100.00",
+        "net_amount": "400.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "05-over-quantity.pdf": {
+    "invoice_number": "INV-QA-005",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "1100.00",
+    "vat_total": "209.00",
+    "gross_total": "1309.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "11",
+        "unit_price": "100.00",
+        "net_amount": "1100.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "06-history-over.pdf": {
+    "invoice_number": "INV-QA-006",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "500.00",
+    "vat_total": "95.00",
+    "gross_total": "595.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "5",
+        "unit_price": "100.00",
+        "net_amount": "500.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "07-missing-receipt.pdf": {
+    "invoice_number": "INV-QA-007",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-002",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "200.00",
+    "vat_total": "38.00",
+    "gross_total": "238.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "2",
+        "unit_price": "100.00",
+        "net_amount": "200.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "08-invalid-po.pdf": {
+    "invoice_number": "INV-QA-008",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-999",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "600.00",
+    "vat_total": "114.00",
+    "gross_total": "714.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "6",
+        "unit_price": "100.00",
+        "net_amount": "600.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "09-missing-po.pdf": {
+    "invoice_number": "INV-QA-009",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": null,
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "600.00",
+    "vat_total": "114.00",
+    "gross_total": "714.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "6",
+        "unit_price": "100.00",
+        "net_amount": "600.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "10-duplicate.pdf": {
+    "invoice_number": "INV-QA-010",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "400.00",
+    "vat_total": "76.00",
+    "gross_total": "476.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "4",
+        "unit_price": "100.00",
+        "net_amount": "400.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "11-freight.pdf": {
+    "invoice_number": "INV-QA-011",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "610.00",
+    "vat_total": "115.90",
+    "gross_total": "725.90",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "6",
+        "unit_price": "100.00",
+        "net_amount": "600.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [
+      {
+        "amount": "10.00",
+        "reason": "Freight",
+        "line_number": null
+      }
+    ],
+    "adjustments_need_review": false
+  },
+  "12-xrechnung-ubl-parser.xml": {
+    "invoice_number": "INV-QA-XML-001",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "600.00",
+    "vat_total": "114.00",
+    "gross_total": "714.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "6",
+        "unit_price": "100.00",
+        "net_amount": "600.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "13-hybrid-cii-parser.pdf": {
+    "invoice_number": "INV-QA-HYB-001",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "600.00",
+    "vat_total": "114.00",
+    "gross_total": "714.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "6",
+        "unit_price": "100.00",
+        "net_amount": "600.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "invoice.pdf": {
+    "invoice_number": "INV-DEMO-001",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Technik GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2027-01-09",
+    "net_total": "1200.00",
+    "vat_total": "228.00",
+    "gross_total": "1428.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "10",
+        "unit_price": "120.00",
+        "net_amount": "1200.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "14-partial-receipt.pdf": {
+    "invoice_number": "INV-IND-014",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Industriebedarf GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-003",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "300.00",
+    "vat_total": "57.00",
+    "gross_total": "357.00",
+    "lines": [
+      {
+        "description": "Industrial bearing 6205",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "12",
+        "unit_price": "25.00",
+        "net_amount": "300.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "15-exceeds-received.pdf": {
+    "invoice_number": "INV-IND-015",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Industriebedarf GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-003",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "325.00",
+    "vat_total": "61.75",
+    "gross_total": "386.75",
+    "lines": [
+      {
+        "description": "Industrial bearing 6205",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "13",
+        "unit_price": "25.00",
+        "net_amount": "325.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "16-multi-line.pdf": {
+    "invoice_number": "INV-IND-016",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Industriebedarf GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-004",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "520.00",
+    "vat_total": "98.80",
+    "gross_total": "618.80",
+    "lines": [
+      {
+        "description": "Hydraulic filter HF-20",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "8",
+        "unit_price": "50.00",
+        "net_amount": "400.00",
+        "vat_rate": "19.00"
+      },
+      {
+        "description": "Pressure gauge PG-10",
+        "po_line_number": "2",
+        "unit": "C62",
+        "quantity": "4",
+        "unit_price": "30.00",
+        "net_amount": "120.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "17-same-number-other-supplier.pdf": {
+    "invoice_number": "INV-QA-010",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Bürobedarf GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-005",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "400.00",
+    "vat_total": "76.00",
+    "gross_total": "476.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "4",
+        "unit_price": "100.00",
+        "net_amount": "400.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "18-wrong-supplier-po.pdf": {
+    "invoice_number": "INV-OFF-018",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Bürobedarf GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "400.00",
+    "vat_total": "76.00",
+    "gross_total": "476.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "4",
+        "unit_price": "100.00",
+        "net_amount": "400.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "19-unknown-supplier.pdf": {
+    "invoice_number": "INV-UNK-019",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Fremdlieferant GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-001",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "400.00",
+    "vat_total": "76.00",
+    "gross_total": "476.00",
+    "lines": [
+      {
+        "description": "USB-C docking station",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "4",
+        "unit_price": "100.00",
+        "net_amount": "400.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  },
+  "20-office-supplies.pdf": {
+    "invoice_number": "INV-OFF-020",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Demo Bürobedarf GmbH",
+    "supplier_vat_id": null,
+    "buyer_name": "Demo Einkauf GmbH",
+    "po_number": "PO-006",
+    "currency": "EUR",
+    "payment_due_date": "2026-12-24",
+    "net_total": "165.00",
+    "vat_total": "31.35",
+    "gross_total": "196.35",
+    "lines": [
+      {
+        "description": "A4 copy paper pack",
+        "po_line_number": "1",
+        "unit": "C62",
+        "quantity": "30",
+        "unit_price": "5.50",
+        "net_amount": "165.00",
+        "vat_rate": "19.00"
+      }
+    ],
+    "charges": [],
+    "adjustments_need_review": false
+  }
+}
