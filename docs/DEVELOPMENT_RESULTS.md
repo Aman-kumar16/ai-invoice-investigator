@@ -1,6 +1,6 @@
 ﻿# Local release evaluation, 25 December 2026
 
-The supplied synthetic suite has 22 scenarios, 26 upload steps and 20 unique documents. It covers six exception types. These are visible development cases. Accuracy on unseen invoices remains open.
+The reported baseline used 22 synthetic scenarios, 26 upload steps and 20 unique documents across six exception types. Case 21 later added one scenario and one upload step using the existing invoice. These are visible development cases. Accuracy on unseen invoices remains open.
 
 ## Repeated checks
 
@@ -36,5 +36,7 @@ For case 04A, invoice INV-DEMO-001 has 10 docking stations at €120 each agains
 The single call receives the discrepancy, order and email together, then recommends referring it to Procurement. The investigator first receives the discrepancy and available record names. It chooses the order and email, reads them, then recommends the same action. In case 04B the email rejects the increase, so both advise asking the supplier for a correction. In 04C no email is attached, so both advise clarification.
 ## Reproduction
 
-Run `uv run pytest -q` in backend for offline checks. For an explicitly budgeted live run with the provider configured, use `uv run python evaluate.py ../evals/datasets/development --max-requests 30` from backend. A fresh process gets its own cap. The runner stores the temporary database in memory and prints one JSON record per request, document, matching step and advice result. The application and model receive only invoice content and relevant records. Expected files are read by the scorer.
+Case 21 adds a synthetic chain of related documents. An earlier live investigation reached Gemini and failed on a later request with HTTP 503. That attempt established provider reachability only. The investigator now retries one explicit 503 per run, repeating the failed request after one second. The evaluation cap counts the extra request, and the scorer runs each approach once per case. The recovery and request limits are covered by mocked tests.
+
+Run `uv run pytest -q` in backend for offline checks. For an explicitly budgeted live run with the provider configured, use `uv run python evaluate.py ../evals/datasets/development --max-requests 30` from backend. Add `--compare-single` for the single-call baseline or `--cases 21` to focus the run on the evidence chain. A fresh process gets its own cap. The runner stores the temporary database in memory and prints one JSON record per request, document, matching step and advice result. The application and model receive only invoice content and relevant records. Expected files are read by the scorer.
 

@@ -5,8 +5,7 @@ import json
 from google.genai import types
 from pydantic import BaseModel
 
-from ..infrastructure import gemini
-from .agent import _Decision, _SAFETY, _CLASSIFY, _resolve, _uncertain
+from .agent import _CLASSIFY, _SAFETY, _Decision, _OverBudget, _resolve, _uncertain
 
 
 class Lookup(BaseModel):
@@ -16,7 +15,7 @@ class Lookup(BaseModel):
     finished: bool
 
 
-def investigate_documents(client, facts, evidence):
+def investigate_documents(generate, facts, evidence):
     catalog = {doc.id: doc for doc in evidence["catalog"]}
     visible = set()
     fetched = {}
@@ -32,11 +31,10 @@ def investigate_documents(client, facts, evidence):
         }
         payload = json.dumps(context, ensure_ascii=False)
         if len(payload.encode()) > 16000:
-            raise ValueError("Evidence size limit reached")
-        answer = client.models.generate_content(
-            model=gemini.model_name(),
-            contents=payload,
-            config=types.GenerateContentConfig(
+            raise _OverBudget
+        answer = generate(
+            payload,
+            types.GenerateContentConfig(
                 system_instruction=_SAFETY + "\n" + instruction,
                 response_mime_type="application/json",
                 response_json_schema=schema.model_json_schema(),
@@ -84,7 +82,13 @@ def investigate_documents(client, facts, evidence):
         "Distinguish a proposal from a binding amendment.",
         _Decision,
     )
-    cited = [d for d in fetched.values() if d.id in decision.citation_ids]
+    result = resolve_documents(facts, orders, list(fetched.values()), decision)
+    result.tool_trace = trace
+    return result
+
+
+def resolve_documents(facts, orders, documents, decision):
+    cited = [d for d in documents if d.id in decision.citation_ids]
     decisive = []
     for doc in cited:
         item = json.loads(doc.text)
@@ -95,14 +99,12 @@ def investigate_documents(client, facts, evidence):
             and decision.email_quote.strip() in item.get("body", "")
         ):
             decisive.append(doc)
-    result = _resolve(
+    return _resolve(
         facts,
         {
             "order": orders,
             "correspondence": decisive,
-            "documents": [d for d in fetched.values() if d not in decisive],
+            "documents": [d for d in documents if d not in decisive],
         },
         decision,
     )
-    result.tool_trace = trace
-    return result

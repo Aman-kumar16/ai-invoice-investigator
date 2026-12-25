@@ -19,6 +19,7 @@ from invoice_investigator.extraction import extract
 from invoice_investigator.infrastructure import gemini
 from invoice_investigator.investigation import agent
 from invoice_investigator.investigation.evidence import snapshot
+from invoice_investigator.investigation.search import resolve_documents
 from invoice_investigator.invoices.intake import enqueue
 from invoice_investigator.invoices.processing import save_result
 
@@ -62,7 +63,12 @@ def differences(expected, actual):
 
 def single_call(facts, evidence):
     # Give the classifier all relevant price evidence in one request.
-    records = {key: evidence[key] for key in ("order", "correspondence")}
+    catalog = evidence.get("catalog")
+    records = {"order": evidence["order"]}
+    if catalog:
+        records["documents"] = catalog
+    else:
+        records["correspondence"] = evidence["correspondence"]
     payload = {key: [c.model_dump() for c in group] for key, group in records.items()}
     with gemini.client(os.environ["GEMINI_API_KEY"], 25000) as client:
         response = client.models.generate_content(
@@ -75,7 +81,10 @@ def single_call(facts, evidence):
                 max_output_tokens=1536,
             ),
         )
-    return agent._resolve(facts, records, agent._Decision.model_validate_json(response.text or ""))
+    decision = agent._Decision.model_validate_json(response.text or "")
+    if "documents" in records:
+        return resolve_documents(facts, records["order"], records["documents"], decision)
+    return agent._resolve(facts, records, decision)
 
 
 def compare_advice(case_id, expected, facts, evidence, *, compare_single=False):
@@ -122,7 +131,7 @@ def compare_advice(case_id, expected, facts, evidence, *, compare_single=False):
             emit(case=case_id, method=name, error=type(exc).__name__)
 
 
-def evaluate(root, *, compare_single=False):
+def evaluate(root, *, compare_single=False, selected_cases=None):
     os.environ["SAMPLE_DIR"] = str(root / "inputs")
     cases = json.loads((root / "expected/cases.json").read_bytes())
     targets = json.loads((root / "expected/normalized.json").read_bytes())
@@ -133,6 +142,8 @@ def evaluate(root, *, compare_single=False):
     cache = {}
     for case in cases:
         key = case["id"]
+        if selected_cases and key not in selected_cases:
+            continue
         with Session(engine) as db, db.begin():
             db.add(DemoSession(id=key, expires_at=now()))
             for index, step in enumerate(case["steps"]):
@@ -187,6 +198,7 @@ def main():
     parser.add_argument(
         "--compare-single", action="store_true", help="Include the single-call evaluation baseline."
     )
+    parser.add_argument("--cases", help="Comma-separated case IDs to run.")
     args = parser.parse_args()
     if not os.getenv("GEMINI_API_KEY"):
         parser.error("Configure Gemini before running the live comparison.")
@@ -200,7 +212,7 @@ def main():
             raise RuntimeError("Request budget reached")
         # Space calls to avoid a burst when the same model serves both tasks.
         time.sleep(max(0.0, next_request - time.monotonic()))
-        next_request = time.monotonic() + 5
+        next_request = time.monotonic() + 8
         count += 1
         started = time.monotonic()
         tokens = None
@@ -217,10 +229,11 @@ def main():
 
     emit(model=gemini.model_name(), limit=args.max_requests)
     with patch.object(models.Models, "generate_content", measured):
-        if args.compare_single:
-            evaluate(args.dataset.resolve(), compare_single=True)
-        else:
-            evaluate(args.dataset.resolve())
+        evaluate(
+            args.dataset.resolve(),
+            compare_single=args.compare_single,
+            selected_cases=set(args.cases.split(",")) if args.cases else None,
+        )
 
 
 if __name__ == "__main__":

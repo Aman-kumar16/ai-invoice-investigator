@@ -1,7 +1,9 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
+from google.genai import errors, types
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -98,6 +100,50 @@ def test_investigation_failure(client, monkeypatch):
     assert "private" not in row["investigation"]["error"]
     assert row["matching"]["status"] == "hold"
     assert not investigation_jobs.process_one()
+
+
+def test_provider_503_recovery(client, monkeypatch):
+    # A late provider 503 recovers within the same API job and preserves the hold.
+    path = held_invoice(client, case=None)
+    endpoint = path + "/investigate"
+    assert client.post(endpoint).status_code == 202
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setattr("invoice_investigator.investigation.agent.time.sleep", lambda _: None)
+    lookup = types.GenerateContentResponse(
+        candidates=[
+            types.Candidate(
+                content=types.Content(
+                    parts=[
+                        types.Part.from_function_call(name=name, args={})
+                        for name in ("order", "correspondence")
+                    ]
+                )
+            )
+        ]
+    )
+    final = types.GenerateContentResponse(
+        candidates=[
+            types.Candidate(
+                content=types.Content(
+                    parts=[
+                        types.Part(
+                            text='{"conclusion":"uncertain","citation_ids":["PO-001"],"email_quote":null}'
+                        )
+                    ]
+                )
+            )
+        ]
+    )
+    with patch("invoice_investigator.infrastructure.gemini.genai.Client") as provider:
+        generate = provider.return_value.__enter__.return_value.models.generate_content
+        generate.side_effect = [lookup, errors.ServerError(503, {}), final]
+        assert investigation_jobs.process_one()
+        assert client.post(endpoint).json()["investigation"]["status"] == "completed"
+        assert not investigation_jobs.process_one()
+    row = client.get(path).json()
+    assert row["investigation"]["result"]["uncertain"]
+    assert row["matching"]["status"] == "hold"
+    assert generate.call_count == 3
 
 
 def test_stalled_investigation(client):

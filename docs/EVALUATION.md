@@ -14,7 +14,7 @@ Measure correctness, reliability, safety and cost across the invoice workflow. U
 - Build fixtures incrementally before implementing each testable component.
 - Keep development cases separate from a frozen evaluation set; split related scenario families together to avoid leakage.
 - Include normal invoices, all six target exceptions, twin cases (same discrepancy, different evidence and action), missing/conflicting evidence and adversarial inputs.
-- The consolidated development suite includes 22 scenarios. Full dataset creation, source verification and schema finalization remain pending.
+- The consolidated development suite includes 23 scenarios. Full dataset creation, source verification and schema finalization remain pending.
 - Synthetic results do not establish real-world accuracy.
 
 ## 3. Comparative approaches
