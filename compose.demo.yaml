@@ -1,0 +1,16 @@
+# Opt in only for a dedicated local demo database.
+services:
+  api:
+    volumes:
+      - ./evals/datasets/development/seed:/fixtures:ro
+    command:
+      - sh
+      - -ec
+      - |
+        alembic upgrade head
+        TEST_DATABASE_URL="$$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /fixtures/procurement.json
+        exec uvicorn invoice_investigator.main:app --host 0.0.0.0 --port 8000
+  frontend:
+    build:
+      context: ./frontend
+      target: release

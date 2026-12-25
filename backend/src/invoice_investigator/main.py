@@ -10,7 +10,7 @@ from .api.routes import api
 from .db.models import DemoSession
 from .invoices.intake import MAX_SIZE
 
-app = FastAPI(title="AI Invoice Investigator", version="0.3.0")
+app = FastAPI(title="AI Invoice Investigator", version="0.6.0")
 
 
 @app.exception_handler(RequestValidationError)
