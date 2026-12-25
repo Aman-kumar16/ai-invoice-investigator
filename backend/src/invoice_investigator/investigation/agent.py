@@ -128,6 +128,27 @@ def _resolve(facts: dict, records: dict[str, list[Citation]], decision: _Decisio
 
 def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]]) -> Findings:
     model = gemini.model_name()
+    retry_available = True
+
+    def generate(
+        payload: str, config: types.GenerateContentConfig
+    ) -> types.GenerateContentResponse:
+        nonlocal retry_available
+        try:
+            return client.models.generate_content(model=model, contents=payload, config=config)
+        except errors.APIError as exc:
+            if exc.code != 503 or not retry_available:
+                raise
+        # Spend a single retry across the run, preserving previously retrieved evidence.
+        retry_available = False
+        log.info("Retrying investigation request after HTTP 503")
+        time.sleep(1)
+        return client.models.generate_content(model=model, contents=payload, config=config)
+
+    if evidence.get("catalog"):
+        from .search import investigate_documents
+
+        return investigate_documents(generate, facts, evidence)
     records: dict[str, list[Citation]] = {}
     needed = {"order"}
     for issue in facts["issues"]:
@@ -149,7 +170,7 @@ def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]])
         started = time.monotonic()
         tokens = None
         try:
-            response = client.models.generate_content(model=model, contents=payload, config=config)
+            response = generate(payload, config)
             if response.usage_metadata:
                 tokens = response.usage_metadata.total_token_count
             return response

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Citation(BaseModel):
@@ -10,6 +10,7 @@ class Citation(BaseModel):
 
 
 class Findings(BaseModel):
+    tool_trace: list[dict] = Field(default_factory=list)
     cause: str
     recommendation: str
     uncertain: bool

@@ -58,7 +58,7 @@ For a possible duplicate, missing or invalid order, or unexpected charge, the in
 
 From a held invoice, choose **Investigate** and expand the sources when the result appears. Sample A links an agreed increase to an unchanged purchase order. Sample B links a rejected increase to a supplier correction. Manually uploaded invoices never inherit the sample emails, even for an identical PDF. Missing or unreliable evidence should trigger human review.
 
-The browser starts a background investigation with `POST /api/v1/invoices/{id}/investigate`. The invoice register and detail responses include its independent status and findings. One investigation per invoice prevents repeated clicks from spending additional quota. A failed or timed-out run stays visible. To try again, submit a fresh invoice. No recommendation approves an invoice, amends records or sends messages.
+The browser starts a background investigation with `POST /api/v1/invoices/{id}/investigate`. The invoice register and detail responses include its independent status and findings. One investigation per invoice prevents repeated clicks from spending additional quota. An explicit Gemini HTTP 503 can trigger one extra request per investigation, after a one-second pause. The worker repeats only the failed request. A failed or timed-out run stays visible. To start another investigation, submit a fresh invoice. No recommendation approves an invoice, amends records or sends messages.
 
 ## Human review
 

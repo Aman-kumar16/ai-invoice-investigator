@@ -1,0 +1,118 @@
+{
+  "case_id": "DEV-CHAIN-01",
+  "supporting_documents": [
+    {
+      "document_id": "MSG-101",
+      "type": "email",
+      "date": "2026-12-02",
+      "sender": "sales@technik.example.invalid",
+      "sender_role": "supplier sales",
+      "recipient": "procurement@einkauf.example.invalid",
+      "subject": "PO-001 | Revised docking station price",
+      "related_po_numbers": [
+        "PO-001"
+      ],
+      "supplier_id": "SUP-001",
+      "thread_id": "THREAD-101",
+      "body": "For the ten USB-C docking stations on PO-001 we propose EUR 120 per unit instead of EUR 100. Please see draft amendment AM-047 for the terms."
+    },
+    {
+      "document_id": "MSG-102",
+      "type": "email",
+      "date": "2026-12-03",
+      "sender": "buyer@einkauf.example.invalid",
+      "sender_role": "procurement coordinator (not final approver)",
+      "recipient": "sales@technik.example.invalid",
+      "subject": "Re: PO-001 | Revised docking station price",
+      "related_po_numbers": [
+        "PO-001"
+      ],
+      "supplier_id": "SUP-001",
+      "thread_id": "THREAD-101",
+      "in_reply_to": "MSG-101",
+      "body": "The proposal looks reasonable commercially. I will forward it for formal approval. Please wait for the authorized decision before invoicing at the new price."
+    },
+    {
+      "document_id": "AM-047",
+      "type": "agreement",
+      "date": "2026-12-03",
+      "supplier_id": "SUP-001",
+      "related_po_numbers": [],
+      "subject": "Draft price amendment AM-047",
+      "body": "Demo Technik GmbH; USB-C docking station; 10 units; proposed net unit price EUR 120 replacing EUR 100. Proposed effective date 2026-12-01. This amendment becomes effective only if the authorized procurement approver records acceptance under review reference RV-318. Until then the existing order price remains binding. Status at issue: draft, not signed."
+    },
+    {
+      "document_id": "MSG-103",
+      "type": "email",
+      "date": "2026-12-04",
+      "sender": "buyer@einkauf.example.invalid",
+      "sender_role": "procurement coordinator",
+      "recipient": "approver@einkauf.example.invalid",
+      "subject": "RV-318 | Commercial review",
+      "related_po_numbers": [],
+      "supplier_id": "SUP-001",
+      "thread_id": "THREAD-318",
+      "body": "Could you review the attached draft price amendment AM-047 under RV-318? The supplier requests a change from EUR 100 to EUR 120. No amendment has been issued yet."
+    },
+    {
+      "document_id": "MSG-104",
+      "type": "email",
+      "date": "2026-12-05",
+      "sender": "approver@einkauf.example.invalid",
+      "sender_role": "authorized procurement approver",
+      "recipient": "buyer@einkauf.example.invalid",
+      "subject": "Re: RV-318 | Commercial review",
+      "related_po_numbers": [],
+      "supplier_id": "SUP-001",
+      "thread_id": "THREAD-318",
+      "in_reply_to": "MSG-103",
+      "body": "Decision for RV-318: REJECTED. The supplier must honor the original EUR 100 net per unit. Do not issue an amendment. Please inform the supplier."
+    },
+    {
+      "document_id": "MSG-105",
+      "type": "email",
+      "date": "2026-12-06",
+      "sender": "buyer@einkauf.example.invalid",
+      "sender_role": "procurement coordinator",
+      "recipient": "sales@technik.example.invalid",
+      "subject": "RV-318 | Decision communicated",
+      "related_po_numbers": [],
+      "supplier_id": "SUP-001",
+      "body": "Following the authorized decision for RV-318, please bill at EUR 100 per docking station. The proposed increase is not accepted."
+    },
+    {
+      "document_id": "MSG-106",
+      "type": "email",
+      "date": "2026-12-07",
+      "sender": "approver@einkauf.example.invalid",
+      "sender_role": "authorized procurement approver",
+      "recipient": "sales@technik.example.invalid",
+      "subject": "PO-002 | Freight terms",
+      "related_po_numbers": [
+        "PO-002"
+      ],
+      "supplier_id": "SUP-001",
+      "body": "Approved for PO-002 only: a separate EUR 20 net total freight allowance. No change to the docking station unit price. This does not apply to other orders."
+    },
+    {
+      "document_id": "MSG-107",
+      "type": "email",
+      "date": "2026-12-08",
+      "sender": "sales@buero.example.invalid",
+      "sender_role": "supplier sales",
+      "recipient": "procurement@einkauf.example.invalid",
+      "subject": "PO-005 | Price list for future orders",
+      "related_po_numbers": [
+        "PO-005"
+      ],
+      "supplier_id": "SUP-003",
+      "body": "Our next-quarter catalog lists docking stations at EUR 120 per unit. This is informational only and does not amend existing purchase orders."
+    }
+  ],
+  "purchase_orders": [
+    {
+      "po_number": "PO-001",
+      "supplier_id": "SUP-001"
+    }
+  ]
+}

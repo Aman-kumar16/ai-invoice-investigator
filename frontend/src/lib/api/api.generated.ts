@@ -157,6 +157,10 @@ export interface components {
         };
         /** Findings */
         Findings: {
+            /** Tool Trace */
+            tool_trace?: {
+                [key: string]: unknown;
+            }[];
             /** Cause */
             cause: string;
             /** Recommendation */

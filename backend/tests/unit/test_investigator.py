@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import httpx
 import pytest
-from google.genai import types
+from google.genai import errors, types
 
 from invoice_investigator.investigation.agent import InvestigationError, investigate
 from invoice_investigator.investigation.schemas import Citation
@@ -34,7 +34,11 @@ def answer(**changes):
         "citation_ids": ["PO-1", "MSG"],
         "email_quote": EMAIL.text,
     }
-    content = types.Content(role="model", parts=[types.Part(text=json.dumps(values | changes))])
+    return model_json(values | changes)
+
+
+def model_json(values):
+    content = types.Content(role="model", parts=[types.Part(text=json.dumps(values))])
     return types.GenerateContentResponse(candidates=[types.Candidate(content=content)])
 
 
@@ -134,6 +138,61 @@ def test_transport_error(model):
     model.side_effect = httpx.ReadTimeout("sensitive provider response")
     with pytest.raises(InvestigationError, match="^Investigation service unavailable.$"):
         investigate(FACTS, EVIDENCE)
+    assert model.call_count == 1
+
+
+@pytest.mark.parametrize("second_status", [503, 429])
+def test_retry_limit(model, second_status):
+    # One 503 retry is shared across the run, including later generation requests.
+    sleep = patch("invoice_investigator.investigation.agent.time.sleep")
+    with sleep as delay:
+        model.side_effect = [
+            errors.ServerError(503, {}),
+            tools("order", "correspondence"),
+            errors.APIError(second_status, {}),
+        ]
+        with pytest.raises(InvestigationError):
+            investigate(FACTS, EVIDENCE)
+    delay.assert_called_once_with(1)
+    assert model.call_count == 3
+
+
+def test_catalog_retry(model, monkeypatch):
+    # A late 503 repeats only the failed step, and an unauthorized quote cannot settle a hold.
+    monkeypatch.setattr("invoice_investigator.investigation.agent.time.sleep", lambda _: None)
+    email = EMAIL.model_copy(
+        update={
+            "text": json.dumps({"type": "email", "sender_role": "Supplier", "body": EMAIL.text})
+        }
+    )
+    model.side_effect = [
+        model_json({"query": "revised", "fetch_ids": [], "finished": True}),
+        model_json({"query": None, "fetch_ids": ["MSG"], "finished": True}),
+        model_json({"query": None, "fetch_ids": [], "finished": True}),
+        errors.ServerError(503, {}),
+        answer(),
+    ]
+    result = investigate(FACTS, {"order": [ORDER], "catalog": [email]})
+    assert result.uncertain
+    assert model.call_count == 5
+    assert model.call_args_list[3] == model.call_args_list[4]
+    assert [step["tool"] for step in result.tool_trace] == ["search", "fetch"]
+
+
+def test_catalog_starts_with_order_linked_evidence(model):
+    # The first request receives directly linked documents. Other documents require retrieval.
+    linked = Citation(
+        id="LINKED", title="Proposal", text=json.dumps({"related_po_numbers": ["PO-1"]})
+    )
+    unlinked = EMAIL.model_copy(update={"text": json.dumps({"related_po_numbers": []})})
+    model.side_effect = [
+        model_json({"query": None, "fetch_ids": [], "finished": True}),
+        answer(conclusion="uncertain", citation_ids=["PO-1"], email_quote=None),
+    ]
+    result = investigate(FACTS, {"order": [ORDER], "catalog": [linked, unlinked]})
+    context = json.loads(model.call_args_list[0].kwargs["contents"])
+    assert context["documents"] == [linked.model_dump()]
+    assert result.tool_trace == [{"tool": "fetch_linked", "ids": ["LINKED"]}]
 
 
 def test_budget_overflow(model):

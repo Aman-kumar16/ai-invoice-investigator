@@ -67,23 +67,31 @@ export function Intake({ disabled, onSubmit }: Props) {
         <div className="samples">
           <h2>Try a sample</h2>
           <p>
-            Both scenarios use the same invoice and purchase order. The emails
+            These scenarios use the same invoice and purchase order. The emails
             differ, but the recorded price stays the same.
           </p>
-          {["Price change agreed", "Price change rejected"].map((name, i) => (
+          {[
+            "Price change agreed",
+            "Price change rejected",
+            "Trace a price amendment",
+          ].map((name, i) => (
             <button
               key={name}
               disabled={disabled}
               className="sample"
               onClick={() =>
-                onSubmit(() => selectSample(i ? "DEV-PRICE-B" : "DEV-PRICE-A"))
+                onSubmit(() =>
+                  selectSample(
+                    ["DEV-PRICE-A", "DEV-PRICE-B", "DEV-CHAIN-01"][i],
+                  ),
+                )
               }
             >
               <span className="stamp">
                 <Mail size={21} />
               </span>
               <span>
-                <small>Scenario {i ? "B" : "A"}</small>
+                <small>Scenario {["A", "B", "C"][i]}</small>
                 <strong>{name}</strong>
               </span>
               <ArrowRight className="ml-auto" size={18} />

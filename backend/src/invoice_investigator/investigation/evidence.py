@@ -13,7 +13,7 @@ from ..samples import SAMPLES, sample_directory
 from .schemas import Citation
 
 
-def correspondence(invoice: InvoiceRecord) -> list[Citation]:
+def case_documents(invoice: InvoiceRecord) -> list[dict]:
     # Only the server-assigned case can select mail. Upload names and model arguments cannot.
     if invoice.sample_id not in SAMPLES:
         return []
@@ -27,13 +27,17 @@ def correspondence(invoice: InvoiceRecord) -> list[Citation]:
         for p in case["purchase_orders"]
     ):
         return []
+    return case["supporting_documents"]
+
+
+def correspondence(invoice: InvoiceRecord, documents: list[dict]) -> list[Citation]:
     return [
         Citation(
             id=mail["document_id"],
             title=mail["subject"],
             text=f"{mail['date']} | {mail['sender_role']} | {mail['sender']} to {mail['recipient']}\n{mail['body']}",
         )
-        for mail in case["supporting_documents"]
+        for mail in documents
         if mail["type"] == "email" and invoice.po_number in mail["related_po_numbers"]
     ]
 
@@ -74,6 +78,13 @@ def snapshot(db: Session, invoice: InvoiceRecord) -> tuple[dict, dict[str, list[
         history.setdefault(key, []).append(
             f"{order.number} line {number}: {qty} previously matched."
         )
+    documents = case_documents(invoice)
+    catalog = [
+        Citation(id=d["document_id"], title=d["subject"], text=json.dumps(d, ensure_ascii=False))
+        for d in documents
+        if d.get("supplier_id") == invoice.supplier_id
+        and (not d.get("related_po_numbers") or invoice.po_number in d["related_po_numbers"])
+    ]
     return facts, {
         "order": [Citation(id=order.number, title="Purchase order", text="\n".join(details))],
         "receipts": [
@@ -82,5 +93,6 @@ def snapshot(db: Session, invoice: InvoiceRecord) -> tuple[dict, dict[str, list[
         "history": [
             Citation(id=k, title="Prior invoice", text="\n".join(v)) for k, v in history.items()
         ],
-        "correspondence": correspondence(invoice),
+        "correspondence": correspondence(invoice, documents),
+        **({"catalog": catalog} if catalog else {}),
     }
