@@ -5,7 +5,7 @@ from io import BytesIO
 
 import httpx
 from google.genai import errors, types
-from pypdf import PdfReader
+from pypdf import PageObject, PdfReader
 from pypdf.errors import PyPdfError
 
 from ..infrastructure import gemini
@@ -60,6 +60,37 @@ def _model_invoice(text: str) -> InvoiceData:
         raise ExtractionError("Could not obtain valid invoice fields from the PDF.") from None
 
 
+def _page_text(page: PageObject) -> str:
+    # A two-column header may jump from the invoice number on the right to
+    # the street on the left without a space. Preserve that field boundary.
+    chunks: list[str] = []
+    previous_x = 0.0
+
+    def capture(text, transform, matrix, font, size):
+        nonlocal previous_x
+        if not text:
+            return
+        x = matrix[4] * transform[0] + matrix[5] * transform[2] + transform[4]
+        if (
+            chunks
+            and previous_x - x > 2 * size
+            and not chunks[-1][-1].isspace()
+            and not text[0].isspace()
+        ):
+            chunks.append("\n")
+        chunks.append(text)
+        previous_x = x
+
+    plain = page.extract_text(visitor_text=capture)
+    separated = "".join(chunks)
+    # Some documents emit only part of their text through the visitor.
+    return (
+        separated
+        if separated.splitlines() and "".join(separated.split()) == "".join(plain.split())
+        else plain
+    )
+
+
 def parse_pdf(content: bytes) -> InvoiceData:
     try:
         reader = PdfReader(BytesIO(content))
@@ -79,7 +110,7 @@ def parse_pdf(content: bytes) -> InvoiceData:
         parts = []
         size = 0
         for page in reader.pages:
-            part = page.extract_text()
+            part = _page_text(page)
             size += len(part)
             if size > 40_000:
                 raise ExtractionError("PDF text exceeds 40,000 characters.")

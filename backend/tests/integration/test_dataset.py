@@ -31,7 +31,7 @@ def submit_step(client, step, monkeypatch):
     def transcribe(text):
         # Check that the real PDF was read before substituting the model response.
         assert path.parent.name != "format-smoke"
-        assert fields["invoice_number"] in text
+        assert fields["invoice_number"] in text.split()
         return InvoiceData.model_validate(fields)
 
     monkeypatch.setattr(pdf, "_model_invoice", transcribe)
