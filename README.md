@@ -1,6 +1,6 @@
 # AI Invoice Investigator
 
-A buyer-side demo for German business-to-business invoices. Version 0.5 covers six invoice exceptions, with investigation, human decisions, corrections, revalidation and a session audit history.
+A buyer-side demo for German business-to-business invoices. Version 0.6 covers six invoice exceptions, with investigation, human decisions, corrections, revalidation and a session audit history.
 
 ## Run locally
 
@@ -11,6 +11,18 @@ Install Docker Desktop with Linux containers. In the repository root, copy `.env
 - Use only synthetic, non-sensitive documents. Plain PDF text goes to Gemini. XML extraction stays local. The investigation notice identifies whether a check stays local or sends selected invoice facts and retrieved evidence to Gemini. Never commit the environment file.
 
 Run `docker compose up --build -d --wait`. Open [the invoice register](http://localhost:5173) or [the API reference](http://localhost:8000/docs). Run `docker compose down` to stop without deleting the database volume. After changing the model or key, run `docker compose up -d worker`.
+
+## Local release with all development cases
+
+Use a dedicated Compose project for the synthetic records. With the local environment file configured as above, run the following command at the repository root.
+
+```sh
+docker compose -p investigator-mvp -f compose.yaml -f compose.demo.yaml up --build -d --wait
+```
+
+This builds the static React app, serves it through Nginx, and checks the procurement records after database migrations. The API reads the shared fixture file at startup. Existing records must match it exactly. To review a change to an existing seed row, use a fresh disposable project and database. The historical migrations already supply the original supplier and orders. Keep those identifiers and values compatible.
+
+The [development dataset](evals/datasets/development/README.md) contains the invoices, procurement records and answer files. Use the same Compose files and project name with `stop` to pause the demo. Run the backend tests for the offline replay. See the [evaluation report](docs/DEVELOPMENT_RESULTS.md) for the separately budgeted live run.
 
 ## Try the workflow
 
