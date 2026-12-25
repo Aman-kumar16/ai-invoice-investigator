@@ -7,6 +7,13 @@ from pydantic import BaseModel
 
 from .agent import _CLASSIFY, _SAFETY, _Decision, _OverBudget, _resolve, _uncertain
 
+DOCUMENT_CLASSIFICATION = (
+    _CLASSIFY + " For a chain with a draft agreement, include the purchase order, the draft "
+    "agreement being assessed, and the original authorized decision as separate citation_ids. "
+    "A forwarded summary cannot replace the original decision. "
+    "Distinguish a proposal from a binding amendment."
+)
+
 
 class Lookup(BaseModel):
     # The model can search again after reading a referenced document.
@@ -18,9 +25,16 @@ class Lookup(BaseModel):
 def investigate_documents(generate, facts, evidence):
     catalog = {doc.id: doc for doc in evidence["catalog"]}
     visible = set()
-    fetched = {}
-    trace = []
     orders = evidence["order"]
+    # Give the model a starting point using only records explicitly linked to this order.
+    # Related agreements and decisions still require search and fetch.
+    direct_ids = [
+        doc.id
+        for doc in catalog.values()
+        if facts["po_number"] in json.loads(doc.text).get("related_po_numbers", [])
+    ][:10]
+    fetched = {key: catalog[key] for key in direct_ids}
+    trace = [{"tool": "fetch_linked", "ids": direct_ids}] if direct_ids else []
 
     def ask(instruction, schema):
         context = {
@@ -51,10 +65,15 @@ def investigate_documents(generate, facts, evidence):
     for _ in range(8):
         lookup = ask(
             "Choose read-only tools. Search using a short literal PO, keyword or discovered reference. "
-            "Search returns IDs and titles. Fetch relevant returned IDs in batches. Follow conditions "
-            "in draft agreements until you find the authorized decision. Set finished when ready.",
+            "Search returns IDs and titles, not document contents. Fetch relevant returned IDs "
+            "in batches, including the first matching records, to read their contents. Follow "
+            "references and conditions in draft agreements until you read the authorized decision "
+            "or exhaust relevant leads. If a fetched document names an unread draft or decision "
+            "reference, search for it before finishing. Use prior search results when possible. "
+            "Set finished only on a turn with no search or fetch.",
             Lookup,
         )
+        # A step requesting evidence must give the model another turn to read it.
         if lookup.finished and not lookup.query and not lookup.fetch_ids:
             break
         if lookup.query:
@@ -71,17 +90,11 @@ def investigate_documents(generate, facts, evidence):
                 return incomplete("Requested document was outside the search results.")
             fetched.update({k: catalog[k] for k in lookup.fetch_ids})
             trace.append({"tool": "fetch", "ids": lookup.fetch_ids})
-        if lookup.finished:
-            break
 
     else:
         return incomplete("Search limit reached before the decision was verified.")
 
-    decision = ask(
-        _CLASSIFY + " Cite relevant agreements and the final authorized decision. "
-        "Distinguish a proposal from a binding amendment.",
-        _Decision,
-    )
+    decision = ask(DOCUMENT_CLASSIFICATION, _Decision)
     result = resolve_documents(facts, orders, list(fetched.values()), decision)
     result.tool_trace = trace
     return result

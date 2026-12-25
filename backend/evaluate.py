@@ -15,11 +15,11 @@ from sqlalchemy.orm import Session
 from invoice_investigator.db.demo_seed import seed
 from invoice_investigator.db.models import DemoSession
 from invoice_investigator.db.session import Base, now
-from invoice_investigator.extraction import extract
+from invoice_investigator.extraction import TransientExtractionError, extract
 from invoice_investigator.infrastructure import gemini
 from invoice_investigator.investigation import agent
 from invoice_investigator.investigation.evidence import snapshot
-from invoice_investigator.investigation.search import resolve_documents
+from invoice_investigator.investigation.search import DOCUMENT_CLASSIFICATION, resolve_documents
 from invoice_investigator.invoices.intake import enqueue
 from invoice_investigator.invoices.processing import save_result
 
@@ -75,7 +75,9 @@ def single_call(facts, evidence):
             model=gemini.model_name(),
             contents=json.dumps({"facts": facts, "records": payload}),
             config=types.GenerateContentConfig(
-                system_instruction=agent._SAFETY + "\n" + agent._CLASSIFY,
+                system_instruction=agent._SAFETY
+                + "\n"
+                + (DOCUMENT_CLASSIFICATION if catalog else agent._CLASSIFY),
                 response_mime_type="application/json",
                 response_json_schema=agent._Decision.model_json_schema(),
                 max_output_tokens=1536,
@@ -123,6 +125,7 @@ def compare_advice(case_id, expected, facts, evidence, *, compare_single=False):
                 case=case_id,
                 method=name,
                 action=action,
+                citation_ids=sorted(ids),
                 correct=action == target,
                 supported=set(expected["evidence_ids"]) <= ids
                 and ids.isdisjoint(expected.get("must_not_cite", [])),
@@ -131,9 +134,23 @@ def compare_advice(case_id, expected, facts, evidence, *, compare_single=False):
             emit(case=case_id, method=name, error=type(exc).__name__)
 
 
+def extract_for_evaluation(content, filename):
+    try:
+        return extract(content, filename)
+    except TransientExtractionError:
+        # A temporary outage should not block every scenario that shares this invoice.
+        # The request wrapper paces and counts the retry against the same budget.
+        emit(file=filename, retry=True)
+        return extract(content, filename)
+
+
 def evaluate(root, *, compare_single=False, selected_cases=None):
-    os.environ["SAMPLE_DIR"] = str(root / "inputs")
     cases = json.loads((root / "expected/cases.json").read_bytes())
+    if selected_cases is not None:
+        unknown = selected_cases - {case["id"] for case in cases}
+        if unknown:
+            raise SystemExit("Unknown case IDs: " + ", ".join(sorted(unknown)))
+    os.environ["SAMPLE_DIR"] = str(root / "inputs")
     targets = json.loads((root / "expected/normalized.json").read_bytes())
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
@@ -151,7 +168,7 @@ def evaluate(root, *, compare_single=False, selected_cases=None):
                 content = path.read_bytes()
                 if path not in cache:
                     try:
-                        data = extract(content, path.name)
+                        data = extract_for_evaluation(content, path.name)
                         cache[path] = data
                         emit(
                             file=path.name,
@@ -232,7 +249,7 @@ def main():
         evaluate(
             args.dataset.resolve(),
             compare_single=args.compare_single,
-            selected_cases=set(args.cases.split(",")) if args.cases else None,
+            selected_cases={case.strip() for case in args.cases.split(",")} if args.cases else None,
         )
 
 
