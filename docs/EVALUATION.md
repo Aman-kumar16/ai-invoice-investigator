@@ -54,7 +54,9 @@ Define scoring rubrics, normalization, denominators and acceptable equivalent an
 
 ## 6. Open decisions and deferred work
 
-Dataset size, precise split, field-level scoring, numeric acceptance thresholds, model budget, exact data schema and full dataset generation are not finalized. Set thresholds using development experiments before the frozen comparison. Record any unmet target honestly. The [development evaluation](DEVELOPMENT_RESULTS.md) records the first live comparison. Frozen evaluation remains pending.
+The consolidated v2 dataset is the agreed dataset for evaluating the local MVP. Use it for offline regression and live provider checks. The [development evaluation](DEVELOPMENT_RESULTS.md) records the measured outcomes and limitations.
+
+An independent frozen evaluation is a future validation step. Its dataset split, scoring thresholds and request budget remain open. The local review precedes public deployment.
 
 ## 7. References
 
