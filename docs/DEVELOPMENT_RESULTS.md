@@ -1,4 +1,4 @@
-# Local release evaluation, 25 December 2026
+﻿# Local release evaluation, 25 December 2026
 
 The supplied synthetic suite has 22 scenarios, 26 upload steps and 20 unique documents. It covers six exception types. These are visible development cases. Accuracy on unseen invoices remains open.
 
@@ -29,6 +29,12 @@ The three labeled price cases share one invoice. With an accepting email the rev
 
 The comparison checks the resulting action category and evidence identifiers. It does not measure free-text reasoning quality. These three cases give no measured accuracy advantage to the multi-step investigator. Missing or conflicting evidence beyond these inputs, adversarial documents, operational cost and an independent holdout remain future work.
 
+### What the two AI approaches receive
+
+For case 04A, invoice INV-DEMO-001 has 10 docking stations at €120 each against PO-001 at €100 each. That creates a €200 price difference. The order and EMAIL-A say Procurement accepted the price, though the order still needs a formal update.
+
+The single call receives the discrepancy, order and email together, then recommends referring it to Procurement. The investigator first receives the discrepancy and available record names. It chooses the order and email, reads them, then recommends the same action. In case 04B the email rejects the increase, so both advise asking the supplier for a correction. In 04C no email is attached, so both advise clarification.
 ## Reproduction
 
 Run `uv run pytest -q` in backend for offline checks. For an explicitly budgeted live run with the provider configured, use `uv run python evaluate.py ../evals/datasets/development --max-requests 30` from backend. A fresh process gets its own cap. The runner stores the temporary database in memory and prints one JSON record per request, document, matching step and advice result. The application and model receive only invoice content and relevant records. Expected files are read by the scorer.
+
