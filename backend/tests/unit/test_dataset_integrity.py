@@ -87,7 +87,10 @@ def test_price_evidence():
                 available.update(
                     doc["document_id"]
                     for doc in evidence["supporting_documents"]
-                    if doc["type"] == "email" and order in doc["related_po_numbers"]
+                    if order in doc["related_po_numbers"]
+                    or (
+                        not doc["related_po_numbers"] and doc.get("supplier_id") == suppliers[order]
+                    )
                 )
             expected = step["expected_investigation"]
             assert set(expected["evidence_ids"]) <= available

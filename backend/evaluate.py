@@ -78,13 +78,15 @@ def single_call(facts, evidence):
     return agent._resolve(facts, records, agent._Decision.model_validate_json(response.text or ""))
 
 
-def compare_advice(case_id, expected, facts, evidence):
+def compare_advice(case_id, expected, facts, evidence, *, compare_single=False):
     # A rules-only price hold requests clarification regardless of the email.
-    for name, method in [
+    methods = [
         ("rules", None),
-        ("single", single_call),
         ("investigator", agent.investigate),
-    ]:
+    ]
+    if compare_single:
+        methods.append(("single", single_call))
+    for name, method in methods:
         try:
             if method is None:
                 action = "clarify"
@@ -104,9 +106,11 @@ def compare_advice(case_id, expected, facts, evidence):
             target = {
                 "escalate to Procurement for authorized PO amendment": "procurement",
                 "request supplier correction": "supplier",
+                "request supplier correction to EUR 100 per unit; retain hold until corrected invoice is received and revalidated": "supplier",
                 "request clarification; hold invoice": "clarify",
             }[expected["recommendation"]]
             emit(
+                trace=result.tool_trace if method else [],
                 case=case_id,
                 method=name,
                 action=action,
@@ -118,7 +122,7 @@ def compare_advice(case_id, expected, facts, evidence):
             emit(case=case_id, method=name, error=type(exc).__name__)
 
 
-def evaluate(root):
+def evaluate(root, *, compare_single=False):
     os.environ["SAMPLE_DIR"] = str(root / "inputs")
     cases = json.loads((root / "expected/cases.json").read_bytes())
     targets = json.loads((root / "expected/normalized.json").read_bytes())
@@ -168,13 +172,21 @@ def evaluate(root):
                     issues=issues,
                 )
                 if "expected_investigation" in step and issues == ["price_mismatch"]:
-                    compare_advice(key, step["expected_investigation"], *snapshot(db, row))
+                    compare_advice(
+                        key,
+                        step["expected_investigation"],
+                        *snapshot(db, row),
+                        compare_single=compare_single,
+                    )
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("dataset", type=Path)
     parser.add_argument("--max-requests", type=int, required=True, choices=range(1, 61))
+    parser.add_argument(
+        "--compare-single", action="store_true", help="Include the single-call evaluation baseline."
+    )
     args = parser.parse_args()
     if not os.getenv("GEMINI_API_KEY"):
         parser.error("Configure Gemini before running the live comparison.")
@@ -205,7 +217,10 @@ def main():
 
     emit(model=gemini.model_name(), limit=args.max_requests)
     with patch.object(models.Models, "generate_content", measured):
-        evaluate(args.dataset.resolve())
+        if args.compare_single:
+            evaluate(args.dataset.resolve(), compare_single=True)
+        else:
+            evaluate(args.dataset.resolve())
 
 
 if __name__ == "__main__":

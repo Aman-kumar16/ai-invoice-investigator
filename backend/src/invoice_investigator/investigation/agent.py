@@ -127,6 +127,10 @@ def _resolve(facts: dict, records: dict[str, list[Citation]], decision: _Decisio
 
 
 def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]]) -> Findings:
+    if evidence.get("catalog"):
+        from .search import investigate_documents
+
+        return investigate_documents(client, facts, evidence)
     model = gemini.model_name()
     records: dict[str, list[Citation]] = {}
     needed = {"order"}

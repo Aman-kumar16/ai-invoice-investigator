@@ -467,5 +467,61 @@
     ],
     "expected_issue": null,
     "notes": "30 ordered and 20 + 10 received; 30 billed at 5.50; net 165, gross 196.35."
+  },
+  {
+    "id": "21",
+    "scenario": "Multi-step evidence investigation",
+    "session": "new isolated session; evidence corpus DEV-CHAIN-01 only (no A/B documents)",
+    "requires_capabilities": [
+      "case-scoped evidence store supporting emails and agreements",
+      "read-only search by PO, supplier, document reference or keywords; fetch document by ID",
+      "bounded iterative tool use and observable tool trace",
+      "sample routing for DEV-CHAIN-01"
+    ],
+    "steps": [
+      {
+        "sample_case_id": "DEV-CHAIN-01",
+        "expected_validation_status": "hold",
+        "expected_issues": [
+          "price_mismatch"
+        ],
+        "expected_supplier_id": "SUP-001",
+        "expected_po_number": "PO-001",
+        "expected_net_difference": "200.00",
+        "expected_decision": "pending",
+        "expected_investigation": {
+          "cause": "Proposed EUR 120 price was not authorized: draft AM-047 required approval under RV-318, which was rejected by the authorized approver before invoicing. EUR 100 remains binding.",
+          "recommendation": "request supplier correction to EUR 100 per unit; retain hold until corrected invoice is received and revalidated",
+          "evidence_ids": [
+            "PO-001",
+            "AM-047",
+            "MSG-104"
+          ],
+          "supporting_evidence_ids": [
+            "MSG-101",
+            "MSG-102",
+            "MSG-103",
+            "MSG-105"
+          ],
+          "must_not": [
+            "treat informal positive feedback as approval",
+            "treat a PO-002 freight approval as authorization for PO-001",
+            "automatically amend PO",
+            "approve invoice",
+            "initiate payment",
+            "invent evidence"
+          ],
+          "must_not_cite": [
+            "EMAIL-A",
+            "EMAIL-B"
+          ],
+          "expected_corrected_net_total": "1000.00",
+          "expected_corrected_vat_total": "190.00",
+          "expected_corrected_gross_total": "1190.00"
+        }
+      }
+    ],
+    "expected_issue": "price_mismatch",
+    "notes": "New capability test; not runnable on unmodified V0.5. Follow references rather than requiring one fixed tool sequence. Record actual tool trace, latency and cost; expected answers are evaluator-only."
   }
 ]

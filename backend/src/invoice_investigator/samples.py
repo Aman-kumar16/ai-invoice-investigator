@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-SAMPLES = {"DEV-PRICE-A", "DEV-PRICE-B"}
+SAMPLES = {"DEV-PRICE-A", "DEV-PRICE-B", "DEV-CHAIN-01"}
 
 
 def sample_directory() -> Path:
