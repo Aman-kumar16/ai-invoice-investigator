@@ -1,0 +1,190 @@
+{
+  "suppliers": [
+    {
+      "id": "SUP-001",
+      "name": "Demo Technik GmbH",
+      "vat_id": null,
+      "address": null
+    },
+    {
+      "id": "SUP-002",
+      "name": "Demo Industriebedarf GmbH",
+      "vat_id": null,
+      "address": "Testweg 20, 70173 Stuttgart, Deutschland"
+    },
+    {
+      "id": "SUP-003",
+      "name": "Demo Bürobedarf GmbH",
+      "vat_id": null,
+      "address": "Musterallee 30, 70565 Stuttgart, Deutschland"
+    }
+  ],
+  "purchase_orders": [
+    {
+      "number": "PO-001",
+      "supplier_id": "SUP-001",
+      "currency": "EUR",
+      "issued_date": "2026-12-01",
+      "status": "approved"
+    },
+    {
+      "number": "PO-002",
+      "supplier_id": "SUP-001",
+      "currency": "EUR",
+      "issued_date": "2026-12-01",
+      "status": "approved"
+    },
+    {
+      "number": "PO-003",
+      "supplier_id": "SUP-002",
+      "currency": "EUR",
+      "issued_date": "2026-12-01",
+      "status": "approved"
+    },
+    {
+      "number": "PO-004",
+      "supplier_id": "SUP-002",
+      "currency": "EUR",
+      "issued_date": "2026-12-01",
+      "status": "approved"
+    },
+    {
+      "number": "PO-005",
+      "supplier_id": "SUP-003",
+      "currency": "EUR",
+      "issued_date": "2026-12-01",
+      "status": "approved"
+    },
+    {
+      "number": "PO-006",
+      "supplier_id": "SUP-003",
+      "currency": "EUR",
+      "issued_date": "2026-12-01",
+      "status": "approved"
+    }
+  ],
+  "purchase_order_lines": [
+    {
+      "po_number": "PO-001",
+      "number": "1",
+      "description": "USB-C docking station",
+      "quantity": "10",
+      "unit": "C62",
+      "unit_price": "100.00"
+    },
+    {
+      "po_number": "PO-002",
+      "number": "1",
+      "description": "USB-C docking station",
+      "quantity": "10",
+      "unit": "C62",
+      "unit_price": "100.00"
+    },
+    {
+      "po_number": "PO-003",
+      "number": "1",
+      "description": "Industrial bearing 6205",
+      "quantity": "20",
+      "unit": "C62",
+      "unit_price": "25.00"
+    },
+    {
+      "po_number": "PO-004",
+      "number": "1",
+      "description": "Hydraulic filter HF-20",
+      "quantity": "8",
+      "unit": "C62",
+      "unit_price": "50.00"
+    },
+    {
+      "po_number": "PO-004",
+      "number": "2",
+      "description": "Pressure gauge PG-10",
+      "quantity": "4",
+      "unit": "C62",
+      "unit_price": "30.00"
+    },
+    {
+      "po_number": "PO-005",
+      "number": "1",
+      "description": "USB-C docking station",
+      "quantity": "10",
+      "unit": "C62",
+      "unit_price": "100.00"
+    },
+    {
+      "po_number": "PO-006",
+      "number": "1",
+      "description": "A4 copy paper pack",
+      "quantity": "30",
+      "unit": "C62",
+      "unit_price": "5.50"
+    }
+  ],
+  "goods_receipts": [
+    {
+      "receipt_id": "GR-001",
+      "po_number": "PO-001",
+      "line_number": "1",
+      "received_date": "2026-12-09",
+      "quantity": "10",
+      "unit": "C62"
+    },
+    {
+      "receipt_id": "GR-003A",
+      "po_number": "PO-003",
+      "line_number": "1",
+      "received_date": "2026-12-06",
+      "quantity": "8",
+      "unit": "C62"
+    },
+    {
+      "receipt_id": "GR-003B",
+      "po_number": "PO-003",
+      "line_number": "1",
+      "received_date": "2026-12-09",
+      "quantity": "4",
+      "unit": "C62"
+    },
+    {
+      "receipt_id": "GR-004",
+      "po_number": "PO-004",
+      "line_number": "1",
+      "received_date": "2026-12-08",
+      "quantity": "8",
+      "unit": "C62"
+    },
+    {
+      "receipt_id": "GR-004",
+      "po_number": "PO-004",
+      "line_number": "2",
+      "received_date": "2026-12-08",
+      "quantity": "4",
+      "unit": "C62"
+    },
+    {
+      "receipt_id": "GR-005",
+      "po_number": "PO-005",
+      "line_number": "1",
+      "received_date": "2026-12-09",
+      "quantity": "10",
+      "unit": "C62"
+    },
+    {
+      "receipt_id": "GR-006A",
+      "po_number": "PO-006",
+      "line_number": "1",
+      "received_date": "2026-12-07",
+      "quantity": "20",
+      "unit": "C62"
+    },
+    {
+      "receipt_id": "GR-006B",
+      "po_number": "PO-006",
+      "line_number": "1",
+      "received_date": "2026-12-09",
+      "quantity": "10",
+      "unit": "C62"
+    }
+  ]
+}

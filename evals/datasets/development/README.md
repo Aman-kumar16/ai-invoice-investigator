@@ -1,15 +1,16 @@
-# Project 03 — Evaluation sample v0.1
+# Synthetic development dataset
 
-Two entirely synthetic development-only twin cases. Not a real-world dataset or a legally compliant invoice example. The exact same text PDF is used for both cases; only supporting evidence differs. Each case must run in a clean, independent session, so it is not treated as a duplicate of the other case.
+Edit the following files here. The application sees only the inputs directory.
 
-- `inputs/invoice.pdf`: shared incoming invoice.
-- `inputs/DEV-PRICE-A.json` and `DEV-PRICE-B.json`: pre-existing business data and supporting communications.
-- `expected/`: evaluator-only ground truth. Never load these labels into the application or model context.
+| File | Purpose |
+| --- | --- |
+| seed/procurement.json | Shared suppliers, purchase orders, lines and receipts. Amounts are decimal strings. |
+| inputs/pdf and inputs/invoice.pdf | Text invoices. The shared invoice has two linked email scenarios and a plain upload scenario. |
+| inputs/DEV-PRICE-*.json | Email evidence and references to existing orders. |
+| inputs/format-smoke | Structured invoice parser checks. |
+| expected/normalized.json | Expected extraction by filename. |
+| expected/cases.json | Expected steps, holds, evidence and actions. Each scenario starts a fresh session. |
 
-Money is represented as decimal strings in EUR, prices exclude VAT. The example uses exact matching (zero tolerance). A formal PO amendment is still needed in A; the AP user cannot perform it. Both cases stay on hold.
+The five small XML fixtures directly under inputs support existing regression tests and manual demos. They are separate from the scored cases. The original archive is a backup. Its SQL, run sheet and duplicated procurement details are redundant.
 
-Schema and labels are illustrative, not final architecture. These cases are visible development fixtures and must not be used as frozen holdout evaluation cases. Official XML and hybrid PDF fixtures are not bundled.
-
-### Additional V0.2 matching inputs
-
-Run `python generate_matching.py` in this directory to reproduce three minimal Universal Business Language (UBL) inputs. They exercise field extraction and matching, without claiming schema or tax compliance. Use a fresh session for independent cases. See the repository README for expected outcomes.
+For a new scenario, add the source invoice, record its normalized fields once and reference the input in the case steps. Keep related uploads in the same case for billing history. Use the same filename for reused inputs. Add procurement records only when the scenario needs them. Use a fresh disposable database when changing existing records. Keep future unseen evaluation cases separate from this development suite.

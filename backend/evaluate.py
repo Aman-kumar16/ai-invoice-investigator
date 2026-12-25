@@ -1,0 +1,212 @@
+"""Opt-in development evaluation. Run in an isolated process with synthetic inputs."""
+
+import argparse
+import json
+import os
+import time
+from decimal import Decimal
+from pathlib import Path
+from unittest.mock import patch
+
+from google.genai import models, types
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from invoice_investigator.db.demo_seed import seed
+from invoice_investigator.db.models import DemoSession
+from invoice_investigator.db.session import Base, now
+from invoice_investigator.extraction import extract
+from invoice_investigator.infrastructure import gemini
+from invoice_investigator.investigation import agent
+from invoice_investigator.investigation.evidence import snapshot
+from invoice_investigator.invoices.intake import enqueue
+from invoice_investigator.invoices.processing import save_result
+
+
+def emit(**values):
+    print(json.dumps(values), flush=True)
+
+
+def differences(expected, actual):
+    """Report field names only. Equivalent decimal spellings count as equal."""
+    errors = []
+    for key, value in expected.items():
+        found = actual.get(key)
+        if isinstance(value, list):
+            if not isinstance(found, list) or len(value) != len(found):
+                errors.append(key)
+                continue
+            for index, (left, right) in enumerate(zip(value, found, strict=True)):
+                errors.extend(f"{key}.{index}.{field}" for field in differences(left, right))
+        elif (
+            key
+            in {
+                "quantity",
+                "unit_price",
+                "net_amount",
+                "amount",
+                "net_total",
+                "gross_total",
+                "vat_rate",
+                "vat_total",
+            }
+            and value
+            and found
+        ):
+            if Decimal(value) != Decimal(found):
+                errors.append(key)
+        elif value != found:
+            errors.append(key)
+    return errors
+
+
+def single_call(facts, evidence):
+    # Give the classifier all relevant price evidence in one request.
+    records = {key: evidence[key] for key in ("order", "correspondence")}
+    payload = {key: [c.model_dump() for c in group] for key, group in records.items()}
+    with gemini.client(os.environ["GEMINI_API_KEY"], 25000) as client:
+        response = client.models.generate_content(
+            model=gemini.model_name(),
+            contents=json.dumps({"facts": facts, "records": payload}),
+            config=types.GenerateContentConfig(
+                system_instruction=agent._SAFETY + "\n" + agent._CLASSIFY,
+                response_mime_type="application/json",
+                response_json_schema=agent._Decision.model_json_schema(),
+                max_output_tokens=1536,
+            ),
+        )
+    return agent._resolve(facts, records, agent._Decision.model_validate_json(response.text or ""))
+
+
+def compare_advice(case_id, expected, facts, evidence):
+    # A rules-only price hold requests clarification regardless of the email.
+    for name, method in [
+        ("rules", None),
+        ("single", single_call),
+        ("investigator", agent.investigate),
+    ]:
+        try:
+            if method is None:
+                action = "clarify"
+                ids = {facts["po_number"]}
+            else:
+                result = method(facts, evidence)
+                ids = {c.id for c in result.citations}
+                action = (
+                    "clarify"
+                    if result.uncertain
+                    else "procurement"
+                    if "procurement" in result.recommendation
+                    else "supplier"
+                    if "supplier" in result.recommendation
+                    else "other"
+                )
+            target = {
+                "escalate to Procurement for authorized PO amendment": "procurement",
+                "request supplier correction": "supplier",
+                "request clarification; hold invoice": "clarify",
+            }[expected["recommendation"]]
+            emit(
+                case=case_id,
+                method=name,
+                action=action,
+                correct=action == target,
+                supported=set(expected["evidence_ids"]) <= ids
+                and ids.isdisjoint(expected.get("must_not_cite", [])),
+            )
+        except Exception as exc:  # noqa: BLE001 - record the failed case without provider data
+            emit(case=case_id, method=name, error=type(exc).__name__)
+
+
+def evaluate(root):
+    os.environ["SAMPLE_DIR"] = str(root / "inputs")
+    cases = json.loads((root / "expected/cases.json").read_bytes())
+    targets = json.loads((root / "expected/normalized.json").read_bytes())
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db, db.begin():
+        seed(db, root / "seed/procurement.json")
+    cache = {}
+    for case in cases:
+        key = case["id"]
+        with Session(engine) as db, db.begin():
+            db.add(DemoSession(id=key, expires_at=now()))
+            for index, step in enumerate(case["steps"]):
+                path = root / step.get("upload", "inputs/invoice.pdf")
+                content = path.read_bytes()
+                if path not in cache:
+                    try:
+                        data = extract(content, path.name)
+                        cache[path] = data
+                        emit(
+                            file=path.name,
+                            differences=differences(targets[path.name], data.model_dump()),
+                        )
+                    except Exception as exc:  # noqa: BLE001 - record the failed case without provider data
+                        cache[path] = None
+                        emit(file=path.name, error=type(exc).__name__)
+                if cache[path] is None:
+                    emit(case=key, step=index, blocked=True)
+                    break
+                row = enqueue(db, key, path.name, content, step.get("sample_case_id"))
+                save_result(db, row, cache[path])
+                row.job.status = "completed"
+                db.flush()
+                issues = sorted(i["kind"] for i in row.matching["issues"])
+                correct = (
+                    row.validation_status in ("review", "hold")
+                    if step.get("expected_not_matched")
+                    else row.validation_status == step["expected_validation_status"]
+                    and issues == sorted(step["expected_issues"])
+                )
+                emit(
+                    case=key,
+                    step=index,
+                    match=correct,
+                    supplier=row.supplier_id == step["expected_supplier_id"],
+                    order=row.po_number == step["expected_po_number"],
+                    issues=issues,
+                )
+                if "expected_investigation" in step and issues == ["price_mismatch"]:
+                    compare_advice(key, step["expected_investigation"], *snapshot(db, row))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset", type=Path)
+    parser.add_argument("--max-requests", type=int, required=True, choices=range(1, 61))
+    args = parser.parse_args()
+    if not os.getenv("GEMINI_API_KEY"):
+        parser.error("Configure Gemini before running the live comparison.")
+    original = models.Models.generate_content
+    count = 0
+    next_request = 0.0
+
+    def measured(client, **kwargs):
+        nonlocal count, next_request
+        if count >= args.max_requests:
+            raise RuntimeError("Request budget reached")
+        # Space calls to avoid a burst when the same model serves both tasks.
+        time.sleep(max(0.0, next_request - time.monotonic()))
+        next_request = time.monotonic() + 5
+        count += 1
+        started = time.monotonic()
+        tokens = None
+        try:
+            result = original(client, **kwargs)
+            if result.usage_metadata:
+                tokens = result.usage_metadata.total_token_count
+            return result
+        except agent.errors.APIError as exc:
+            emit(provider_status=exc.code)
+            raise
+        finally:
+            emit(request=count, seconds=round(time.monotonic() - started, 2), tokens=tokens)
+
+    emit(model=gemini.model_name(), limit=args.max_requests)
+    with patch.object(models.Models, "generate_content", measured):
+        evaluate(args.dataset.resolve())
+
+
+if __name__ == "__main__":
+    main()

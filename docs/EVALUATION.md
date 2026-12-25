@@ -14,7 +14,7 @@ Measure correctness, reliability, safety and cost across the invoice workflow. U
 - Build fixtures incrementally before implementing each testable component.
 - Keep development cases separate from a frozen evaluation set; split related scenario families together to avoid leakage.
 - Include normal invoices, all six target exceptions, twin cases (same discrepancy, different evidence and action), missing/conflicting evidence and adversarial inputs.
-- A two-case synthetic development sample was prepared. Full dataset creation, source verification and schema finalization remain pending.
+- The consolidated development suite includes 22 scenarios. Full dataset creation, source verification and schema finalization remain pending.
 - Synthetic results do not establish real-world accuracy.
 
 ## 3. Comparative approaches
@@ -54,7 +54,7 @@ Define scoring rubrics, normalization, denominators and acceptable equivalent an
 
 ## 6. Open decisions and deferred work
 
-Dataset size, precise split, field-level scoring, numeric acceptance thresholds, model budget, exact data schema and full dataset generation are not finalized. Set thresholds using development experiments before the frozen comparison. Record any unmet target honestly. No evaluation performance has been measured yet.
+Dataset size, precise split, field-level scoring, numeric acceptance thresholds, model budget, exact data schema and full dataset generation are not finalized. Set thresholds using development experiments before the frozen comparison. Record any unmet target honestly. The [development evaluation](DEVELOPMENT_RESULTS.md) records the first live comparison. Frozen evaluation remains pending.
 
 ## 7. References
 
