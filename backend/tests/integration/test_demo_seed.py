@@ -51,6 +51,5 @@ def test_decimal_precision(client, tmp_path):
     data["purchase_order_lines"][-1]["unit_price"] = "5.500000001"
     changed = tmp_path / "invalid.json"
     changed.write_text(json.dumps(data), encoding="utf-8")
-    with Session(engine()) as db, db.begin():
-        with pytest.raises(ValueError, match="Invalid decimal"):
-            seed(db, changed)
+    with Session(engine()) as db, pytest.raises(ValueError, match="Invalid decimal"):
+        seed(db, changed)
