@@ -1,11 +1,15 @@
 FROM python:3.13-slim
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 WORKDIR /app
-ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-COPY pyproject.toml uv.lock ./
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SAMPLE_DIR=/app/samples
+COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY src ./src
+COPY backend/src ./src
 RUN uv sync --frozen --no-dev --no-editable
-COPY migrations ./migrations
-COPY alembic.ini .
+COPY backend/migrations ./migrations
+COPY backend/alembic.ini .
+RUN mkdir -p /app/samples
+COPY evals/datasets/development/inputs/invoice.pdf /app/samples/invoice.pdf
+COPY evals/datasets/development/inputs/DEV-PRICE-A.json evals/datasets/development/inputs/DEV-PRICE-B.json evals/datasets/development/inputs/DEV-CHAIN-01.json /app/samples/
 USER 10001
+CMD ["python", "-m", "invoice_investigator.serve"]

@@ -46,7 +46,7 @@ def current_session(request: Request, response: Response, db: Database) -> str:
         max_age=int(SESSION_TTL.total_seconds()),
         httponly=True,
         secure=os.getenv("SECURE_COOKIES", "").lower() == "true",
-        samesite="lax",
+        samesite=os.getenv("SESSION_COOKIE_SAMESITE", "lax").lower(),
     )
     return sid
 

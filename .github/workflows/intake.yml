@@ -5,6 +5,22 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: investigator
+          POSTGRES_PASSWORD: ci-test-only
+          POSTGRES_DB: invoices
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U investigator -d invoices"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://investigator:ci-test-only@localhost:5432/invoices
     defaults:
       run:
         working-directory: backend
@@ -19,6 +35,25 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run mypy src
       - run: uv run pytest -q
+      - name: Build production backend image
+        working-directory: .
+        run: docker build -f backend/Dockerfile -t invoice-investigator-backend:ci .
+      - name: Start combined backend image against PostgreSQL
+        run: |
+          docker run -d --name invoice-backend-ci --network host \
+            -e DATABASE_URL="$TEST_DATABASE_URL" -e PORT=18000 \
+            invoice-investigator-backend:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18000/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs invoice-backend-ci
+          exit 1
+      - name: Remove combined backend container
+        if: always()
+        run: docker rm --force invoice-backend-ci || true
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -1,5 +1,7 @@
 x-backend: &backend
-  build: ./backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
   image: ${COMPOSE_PROJECT_NAME}-backend:local
   environment: &common
     DATABASE_URL: postgresql+psycopg://investigator:${POSTGRES_PASSWORD:?Set a local alphanumeric database password in .env}@db/invoices
