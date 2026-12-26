@@ -8,6 +8,7 @@ A buyer-side demo for German business-to-business invoices. Version 0.6 covers s
 2. Read the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from the browser through the API, worker, and database.
 3. Read the [engineering log](docs/ENGINEERING_LOG.md) for what we chose, what went wrong, and what would make us revisit a decision.
 4. Open the [live evaluation results](docs/DEVELOPMENT_RESULTS.md) for measured Gemini outcomes and limitations. The [evaluation strategy](docs/EVALUATION.md) explains how the cases were scored.
+5. Use the [deployment walkthrough](docs/DEPLOYMENT.md) to measure capacity and trace a release.
 
 The original scope and design are in the [Product Requirements Document](docs/Project-03-PRD-v0.2.docx) and [architecture baseline](docs/Project-03-Architecture-v0.3.docx). Use the root checkout on `main` for current project documentation. Local Git worktrees under `.tools/` reflect their checked-out branches.
 
