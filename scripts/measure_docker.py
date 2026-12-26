@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 import http.cookiejar
 import json
+import math
 import re
 import statistics
 import subprocess
@@ -66,11 +67,16 @@ def submit_session(base, count, pdf, investigate):
     client = urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
     )
+    latency = {"upload": [], "detail_poll": []}
 
-    def request(path, data=None, headers=None):
+    def request(path, data=None, headers=None, measure=None):
         req = urllib.request.Request(base + path, data=data, headers=headers or {})
+        start = time.monotonic()
         with client.open(req, timeout=15) as result:
-            return json.load(result)
+            row = json.load(result)
+        if measure is not None:
+            latency[measure].append((time.monotonic() - start) * 1000)
+        return row
 
     pending = {}
     investigation_pending = set()
@@ -91,11 +97,12 @@ def submit_session(base, count, pdf, investigate):
             "/api/v1/invoices",
             body,
             {"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            measure="upload",
         )
         pending[row["id"]] = start
     if pdf:
         start = time.monotonic()
-        row = request("/api/v1/samples/DEV-PRICE-A", b"")
+        row = request("/api/v1/samples/DEV-PRICE-A", b"", measure="upload")
         pending[row["id"]] = start
         if investigate:
             investigation_pending.add(row["id"])
@@ -104,7 +111,7 @@ def submit_session(base, count, pdf, investigate):
     deadline = time.monotonic() + 120
     while pending and time.monotonic() < deadline:
         for invoice_id, start in list(pending.items()):
-            row = request(f"/api/v1/invoices/{invoice_id}")
+            row = request(f"/api/v1/invoices/{invoice_id}", measure="detail_poll")
             if row["status"] in {"completed", "failed"}:
                 status = row["status"]
                 if invoice_id in investigation_pending and status == "completed":
@@ -121,7 +128,17 @@ def submit_session(base, count, pdf, investigate):
             time.sleep(0.5)
     if pending:
         raise RuntimeError(f"{len(pending)} invoices did not finish in 120 seconds")
-    return finished
+    return finished, latency
+
+
+def latency_summary(values):
+    ordered = sorted(values)
+    return {
+        "samples": len(ordered),
+        "median_ms": round(statistics.median(ordered), 2),
+        "p95_ms": round(ordered[math.ceil(0.95 * len(ordered)) - 1], 2),
+        "max_ms": round(ordered[-1], 2),
+    }
 
 
 def main():
@@ -144,6 +161,11 @@ def main():
         "--investigate", action="store_true", help="Investigate each sample PDF"
     )
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--shared-backend",
+        action="store_true",
+        help="The API container also runs the worker",
+    )
     args = parser.parse_args()
     if (
         args.sessions < 1
@@ -154,10 +176,12 @@ def main():
     ):
         parser.error("Use at least one upload per session and at least 3 idle seconds.")
 
-    containers = {
-        f"{args.project}-{service}-1": service
-        for service in ("api", "worker", "db", "frontend")
-    }
+    services = (
+        ("api", "db", "frontend")
+        if args.shared_backend
+        else ("api", "worker", "db", "frontend")
+    )
+    containers = {f"{args.project}-{service}-1": service for service in services}
     samples, errors, phase = [], [], ["idle"]
     stop = threading.Event()
     monitor = threading.Thread(
@@ -183,7 +207,14 @@ def main():
                 )
                 for _ in range(args.sessions)
             ]
-            finished = [item for future in futures for item in future.result()]
+            results = [future.result() for future in futures]
+        finished = [item for outcomes, _ in results for item in outcomes]
+        latency = {
+            label: latency_summary(
+                [value for _, timings in results for value in timings[label]]
+            )
+            for label in ("upload", "detail_poll")
+        }
         elapsed = time.monotonic() - start
     finally:
         stop.set()
@@ -195,6 +226,8 @@ def main():
         "xml_per_session": args.uploads,
         "pdf_per_session": int(args.pdf),
         "investigate": args.investigate,
+        "shared_backend": args.shared_backend,
+        "api_latency": latency,
         "elapsed_seconds": round(elapsed, 2),
         "outcomes": Counter(status for status, _ in finished),
         "median_completion_seconds": round(

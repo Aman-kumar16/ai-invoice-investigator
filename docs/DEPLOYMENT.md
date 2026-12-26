@@ -43,6 +43,31 @@ Measured on Docker Desktop with the release Compose override and application com
 
 Idle figures use the first run's five samples. The initial runs bypassed Nginx, so its CPU peak on the proxied runs was 0.85%. The largest simultaneous sample across the four containers was about **284 MiB**. It excludes the host operating system and Docker overhead. All jobs finished under the tested per-service limits. The XML burst took almost three times as long in the constrained run. The two live runs also include provider latency, so their difference cannot be attributed to CPU alone. These results support trying small **separate** API and worker instances for a light demo. They do not establish that one 512 MiB host can safely run the whole stack or that a specific free tier supports a persistent database and an always-on worker. Retest on the chosen host.
 
+### Shared backend and restart probe
+
+The benchmark-only Compose override runs the API and worker in one container with a **shared** 0.10 vCPU and 512 MiB limit. PostgreSQL and Nginx remain separate. Use the same loopback ports and generated database password as above, with a different Compose project:
+
+```powershell
+docker compose -p invoice-shared-capacity -f compose.yaml -f compose.demo.yaml -f scripts/compose.capacity.yaml up --build -d --wait --wait-timeout 240
+python scripts/measure_docker.py --project invoice-shared-capacity --shared-backend --api http://127.0.0.1:18174 --output .tools/capacity-shared.json
+python scripts/check_docker_recovery.py --api http://127.0.0.1:18173 --output .tools/capacity-shared-recovery.json
+```
+
+The recovery probe holds a purchase order row briefly so the worker is interrupted after claiming an invoice and before saving its result. It restarts only the shared benchmark backend, keeps the database running, and waits for the original job to complete after its normal lease expires. Use the isolated project because this test intentionally stops the backend. The shared override is for measuring resource contention. It needs proper process supervision before hosting both services in one production container.
+
+The shared backend completed all **30 XML invoices across three sessions in 39.21 seconds**. The slowest invoice took **30.52 seconds** from submission to completion. The backend peaked at **172 MiB** and the three containers together peaked at **257 MiB**, excluding host overhead. The shared backend reached its CPU cap during the burst. The default Docker health check timed out during cold start, so the benchmark override spaces startup probes farther apart.
+
+| HTTP request during the upload workload | Samples | Median | 95th percentile | Slowest |
+| --- | ---: | ---: | ---: | ---: |
+| Upload submission | 30 | 948 ms | 1,701 ms | 1,897 ms |
+| Invoice detail poll | 88 | 899 ms | 1,300 ms | 1,698 ms |
+
+These are client-observed times through Nginx while the worker processes invoices. They include connection and response handling. This test used local XML processing and consumed no Gemini requests.
+
+**Restart result.** The API missed the initial 120-second readiness check and was confirmed available by 165 seconds after the restart. The original XML invoice completed about **301 seconds after restart**, on its second attempt, without another upload or a database change to shorten the lease. The container reported no out-of-memory termination. This verifies recovery for a leased intake job. An in-progress Gemini investigation has its own recovery policy.
+
+**Sizing takeaway.** A combined 512 MiB limit gave this workload memory headroom. The shared 0.10 vCPU limit produced noticeable response latency and a slow restart. Treat it as a tested lower bound for a light local demo. Give the API and worker more CPU headroom or run them separately for a more responsive public demo.
+
 ## First staging release
 
 1. Provision PostgreSQL and set the database connection for the API and worker. Set the Gemini key only for the worker. Use HTTPS and secure cookies at the staging site.

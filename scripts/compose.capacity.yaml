@@ -1,0 +1,22 @@
+# Benchmark only. Both backend processes share the API container's resources.
+services:
+  api:
+    cpus: 0.1
+    mem_limit: 512m
+    memswap_limit: 512m
+    init: true
+    healthcheck:
+      interval: 30s
+      timeout: 15s
+      start_period: 120s
+      start_interval: 30s
+    command:
+      - sh
+      - -ec
+      - |
+        alembic upgrade head
+        TEST_DATABASE_URL="$$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /fixtures/procurement.json
+        python -m invoice_investigator.worker &
+        exec uvicorn invoice_investigator.main:app --host 0.0.0.0 --port 8000
+  worker:
+    profiles: [separate-worker]
