@@ -1,11 +1,23 @@
 # Engineering log
 
-## Fair turns and Gemini capacity
+## Decisions and lessons
 
-- **Problem.** A visitor could fill the front of the queue, and a temporary Gemini limit could force another upload.
-- **Decision.** Keep the existing PostgreSQL queue. Track the last turn per session and take its oldest ready job. If the minute limit blocks the first provider call, keep the job queued until a slot is eligible. Local jobs can keep moving.
-- **Alternative.** A global FIFO queue preserves arrival order. A broker such as Redis or Kafka adds another service while still needing a fairness policy. Revisit a broker if measured queue load warrants it.
-- **Limit.** The daily cap still applies to all sessions. The worker avoids restarting a partially completed investigation because that would repeat requests. Durable checkpoints would let it resume the next step.
+| What we decided | Why and when to revisit |
+| --- | --- |
+| Run the web application programming interface (API) and worker as separate processes from one backend package. Keep records, documents, and jobs in PostgreSQL. | Uploads return while the worker handles slow calls. Storing files with the invoice makes session cleanup simple. Consider object storage if file volume starts to burden the database. |
+| Use exact, deterministic rules for matching. Use Gemini for text extraction and evidence-based advice. Keep decisions with the reviewer. | A mismatch must be explainable. The model can help interpret evidence, and the worker verifies citations. A new matching tolerance needs a business rule. The current workflow supports one purchase order per invoice. |
+| Give each ready session a turn and process its oldest ready job. Share Gemini caps through PostgreSQL. | A single first-in, first-out queue let one visitor's batch delay everyone else. Redis or Kafka would add a service and still need a fairness policy. Revisit a broker if measured queue load warrants it. |
+| Defer a job when the minute cap blocks its first call. Stop at the daily cap. | The work can wait safely before the first call. A partially completed investigation needs saved progress to resume without repeating requests. That remains a separate decision. |
+| Validate against one checked-in synthetic dataset and keep live scores separate from offline regression tests. | Mocked calls let us test failures and recovery without spending provider quota. Live results cover the known cases and cannot establish accuracy on unseen invoices. |
+
+**What went wrong during development.** A missing runtime dependency stopped the worker in Docker. A two-column PDF joined the invoice number to an adjacent address, so we corrected how PDF text boundaries are preserved. In case 21, the investigator initially stopped on the same step that requested evidence. We corrected that transition and confirmed a live run could recover from a Gemini HTTP 503 and cite the authorized decision. See the [evaluation results](DEVELOPMENT_RESULTS.md).
+
+**Open for public launch.** Choose hosting for the web API, worker, and database. Decide whether visitors can upload their own synthetic documents, then verify the hosted workflow. A per-session daily allowance and investigation checkpoints remain open.
+
+<details>
+<summary>Development history by milestone</summary>
+
+The dated entries record the project as it stood at each milestone.
 
 ## 23 December 2026 - Invoice intake
 
@@ -58,3 +70,5 @@ We keep exact prices and quantities. A tolerance needs an approved business rule
 We compare invoice numbers without regard to letter case for a known supplier across the session. A matched invoice takes precedence. Among held invoices the earlier upload takes precedence, so two holds cannot block each other forever. Intake already locks the session during persistence. Revalidation checks current decisions and billing again. A linked correction ignores its immediate original. False positives are possible when suppliers reuse numbers. We do not infer duplicates from similar amounts or descriptions.
 
 Missing order references and references without an approved order for the identified supplier are explicit exceptions. Unknown suppliers and currency mismatches still require review. For order, fee and duplicate holds, a local check shows the recorded evidence and next steps. It works without an order or model key. Mixed cases follow this same path and leave other discrepancies to the reviewer. Separate browser sessions keep the two price scenarios independent. Contract retrieval, multiple orders per invoice, external billing history and measured model quality remain open.
+
+</details>

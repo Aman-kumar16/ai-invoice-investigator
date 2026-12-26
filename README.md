@@ -2,6 +2,15 @@
 
 A buyer-side demo for German business-to-business invoices. Version 0.6 covers six invoice exceptions, with investigation, human decisions, corrections, revalidation and a session audit history.
 
+## Start here
+
+1. Follow [Run locally](#run-locally), then [try the workflow](#try-the-workflow) with a sample invoice.
+2. Read the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from the browser through the API, worker, and database.
+3. Read the [engineering log](docs/ENGINEERING_LOG.md) for what we chose, what went wrong, and what would make us revisit a decision.
+4. Open the [live evaluation results](docs/DEVELOPMENT_RESULTS.md) for measured Gemini outcomes and limitations. The [evaluation strategy](docs/EVALUATION.md) explains how the cases were scored.
+
+The original scope and design are in the [Product Requirements Document](docs/Project-03-PRD-v0.2.docx) and [architecture baseline](docs/Project-03-Architecture-v0.3.docx). Use the root checkout on `main` for current project documentation. Local Git worktrees under `.tools/` reflect their checked-out branches.
+
 ## Run locally
 
 Install Docker Desktop with Linux containers. In the repository root, copy `.env.example` to `.env` only if you do not already have one.
