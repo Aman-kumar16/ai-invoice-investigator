@@ -38,10 +38,7 @@ async def validation_error(request, exc):
 async def restrict_requests(request: Request, call_next):
     if request.method == "POST":
         origin = request.headers.get("origin", "").rstrip("/")
-        if (
-            request.headers.get("sec-fetch-site") == "cross-site"
-            and origin not in ALLOWED_ORIGINS
-        ):
+        if request.headers.get("sec-fetch-site") == "cross-site" and origin not in ALLOWED_ORIGINS:
             return JSONResponse({"detail": "Cross-site requests are not allowed."}, 403)
         if request.url.path.rstrip("/").endswith("/invoices"):
             length = request.headers.get("content-length", "")
