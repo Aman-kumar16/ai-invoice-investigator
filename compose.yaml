@@ -46,6 +46,8 @@ services:
       <<: *common
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_DAILY_REQUEST_LIMIT: ${GEMINI_DAILY_REQUEST_LIMIT:-200}
+      GEMINI_MINUTE_REQUEST_LIMIT: ${GEMINI_MINUTE_REQUEST_LIMIT:-12}
     volumes:
       - ./evals/datasets/development/inputs:/samples:ro
     depends_on:

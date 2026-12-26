@@ -119,6 +119,7 @@ def test_pdf(monkeypatch):
     with pytest.raises(ExtractionError, match="API key"):
         extract(body, file.name)
     monkeypatch.setenv("GEMINI_API_KEY", "unit-test")
+    monkeypatch.setattr("invoice_investigator.infrastructure.gemini.reserve_request", lambda: None)
     with patch("invoice_investigator.infrastructure.gemini.genai.Client") as client:
         generate = client.return_value.__enter__.return_value.models.generate_content
         generate.return_value.text = extract(UBL, "a.xml").model_dump_json()

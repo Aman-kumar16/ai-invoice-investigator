@@ -135,7 +135,7 @@ def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]])
     ) -> types.GenerateContentResponse:
         nonlocal retry_available
         try:
-            return client.models.generate_content(model=model, contents=payload, config=config)
+            return gemini.generate_content(client, model=model, contents=payload, config=config)
         except errors.APIError as exc:
             if exc.code != 503 or not retry_available:
                 raise
@@ -143,7 +143,7 @@ def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]])
         retry_available = False
         log.info("Retrying investigation request after HTTP 503")
         time.sleep(1)
-        return client.models.generate_content(model=model, contents=payload, config=config)
+        return gemini.generate_content(client, model=model, contents=payload, config=config)
 
     if evidence.get("catalog"):
         from .search import investigate_documents

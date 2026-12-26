@@ -114,6 +114,7 @@ def test_pdf_and_legacy_fields(monkeypatch):
     data = extract(UBL, "fee.xml")
     assert not validate_invoice(data)
     monkeypatch.setenv("GEMINI_API_KEY", "unit-test")
+    monkeypatch.setattr("invoice_investigator.infrastructure.gemini.reserve_request", lambda: None)
     with patch("invoice_investigator.infrastructure.gemini.genai.Client") as client:
         generate = client.return_value.__enter__.return_value.models.generate_content
         generate.return_value.text = data.model_dump_json()

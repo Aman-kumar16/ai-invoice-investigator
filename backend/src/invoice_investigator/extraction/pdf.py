@@ -9,6 +9,7 @@ from pypdf import PageObject, PdfReader
 from pypdf.errors import PyPdfError
 
 from ..infrastructure import gemini
+from ..infrastructure.gemini_budget import GeminiLimitReached
 from ..invoices.schemas import Charge, InvoiceData
 from .errors import ExtractionError, TransientExtractionError
 from .xml import parse_xml
@@ -39,7 +40,8 @@ def _model_invoice(text: str) -> InvoiceData:
     try:
         # Keep retries under worker control and never expose provider payloads to clients.
         with gemini.client(key, 30000) as client:
-            response = client.models.generate_content(
+            response = gemini.generate_content(
+                client,
                 model=gemini.model_name(),
                 contents=text,
                 config=types.GenerateContentConfig(
@@ -50,6 +52,8 @@ def _model_invoice(text: str) -> InvoiceData:
                 ),
             )
         return _Transcription.model_validate_json(response.text or "")
+    except GeminiLimitReached as exc:
+        raise ExtractionError(str(exc)) from None
     except (errors.ServerError, httpx.TransportError):
         raise TransientExtractionError("PDF extraction is temporarily unavailable.") from None
     except errors.APIError as exc:

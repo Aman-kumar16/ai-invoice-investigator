@@ -17,6 +17,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .session import Base, new_id, now
 
 
+class GeminiUsage(Base):
+    __tablename__ = "gemini_usage"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date]
+    daily_count: Mapped[int]
+    recent_requests: Mapped[list[float]] = mapped_column(JSON)
+
+
 class DemoSession(Base):
     __tablename__ = "sessions"
 

@@ -12,6 +12,8 @@ Install Docker Desktop with Linux containers. In the repository root, copy `.env
 
 Run `docker compose up --build -d --wait`. Open [the invoice register](http://localhost:5173) or [the API reference](http://localhost:8000/docs). Run `docker compose down` to stop without deleting the database volume. After changing the model or key, run `docker compose up -d worker`.
 
+The worker shares a Gemini budget across sessions and replicas using PostgreSQL. The defaults are 200 requests per UTC day and 12 in any rolling minute. Set `GEMINI_DAILY_REQUEST_LIMIT` and `GEMINI_MINUTE_REQUEST_LIMIT` in the worker environment to adjust them. Each provider attempt, including a retry, counts. If a limit is reached, affected work shows a message and can be resubmitted once capacity returns. Local-only work continues. The standalone development evaluator has its own request cap.
+
 ## Local release with all development cases
 
 Use a dedicated Compose project for the synthetic records. With the local environment file configured as above, run the following command at the repository root.

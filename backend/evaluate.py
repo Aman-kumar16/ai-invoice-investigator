@@ -245,7 +245,11 @@ def main():
             emit(request=count, seconds=round(time.monotonic() - started, 2), tokens=tokens)
 
     emit(model=gemini.model_name(), limit=args.max_requests)
-    with patch.object(models.Models, "generate_content", measured):
+    # The isolated evaluator enforces its own budget independently of the deployed worker.
+    with (
+        patch.object(models.Models, "generate_content", measured),
+        patch.object(gemini, "reserve_request"),
+    ):
         evaluate(
             args.dataset.resolve(),
             compare_single=args.compare_single,
