@@ -13,6 +13,7 @@ from google.genai import errors, types
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ..infrastructure import gemini
+from ..infrastructure.gemini_budget import GeminiLimitReached, GeminiMinuteLimit
 from .schemas import Citation, Findings
 
 log = logging.getLogger(__name__)
@@ -129,13 +130,31 @@ def _resolve(facts: dict, records: dict[str, list[Citation]], decision: _Decisio
 def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]]) -> Findings:
     model = gemini.model_name()
     retry_available = True
+    provider_called = False
+
+    def send(payload: str, config: types.GenerateContentConfig) -> types.GenerateContentResponse:
+        nonlocal provider_called
+        try:
+            response = gemini.generate_content(client, model=model, contents=payload, config=config)
+        except GeminiMinuteLimit as exc:
+            if provider_called:
+                # Restarting would replay requests already sent in this investigation.
+                raise GeminiLimitReached(
+                    "Gemini capacity was reached during investigation. Review the evidence manually."
+                ) from exc
+            raise
+        except errors.APIError:
+            provider_called = True
+            raise
+        provider_called = True
+        return response
 
     def generate(
         payload: str, config: types.GenerateContentConfig
     ) -> types.GenerateContentResponse:
         nonlocal retry_available
         try:
-            return gemini.generate_content(client, model=model, contents=payload, config=config)
+            return send(payload, config)
         except errors.APIError as exc:
             if exc.code != 503 or not retry_available:
                 raise
@@ -143,7 +162,7 @@ def _run(client: genai.Client, facts: dict, evidence: dict[str, list[Citation]])
         retry_available = False
         log.info("Retrying investigation request after HTTP 503")
         time.sleep(1)
-        return gemini.generate_content(client, model=model, contents=payload, config=config)
+        return send(payload, config)
 
     if evidence.get("catalog"):
         from .search import investigate_documents

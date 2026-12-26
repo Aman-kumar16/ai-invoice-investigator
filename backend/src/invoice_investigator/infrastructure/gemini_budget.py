@@ -1,6 +1,7 @@
 """Reserve Gemini calls across all workers before sending requests."""
 
 import os
+from datetime import UTC, datetime
 
 from sqlalchemy import update
 from sqlalchemy.orm import Session
@@ -11,6 +12,12 @@ from ..db.session import engine, now
 
 class GeminiLimitReached(Exception):
     """A safe message for work that was blocked before calling Gemini."""
+
+
+class GeminiMinuteLimit(GeminiLimitReached):
+    def __init__(self, retry_at: datetime):
+        super().__init__("The Gemini request limit was reached. Try again in a minute.")
+        self.retry_at = retry_at
 
 
 def reserve_request() -> None:
@@ -32,8 +39,11 @@ def reserve_request() -> None:
             raise GeminiLimitReached(
                 "The daily Gemini limit was reached. Try again after midnight UTC."
             )
+        if minute_limit <= 0:
+            raise GeminiLimitReached("Gemini requests are disabled.")
         if len(recent) >= minute_limit:
-            raise GeminiLimitReached("The Gemini request limit was reached. Try again in a minute.")
+            oldest_needed = sorted(recent)[-minute_limit]
+            raise GeminiMinuteLimit(datetime.fromtimestamp(oldest_needed + 60, UTC))
         usage.day = instant.date()
         usage.daily_count = count + 1
         usage.recent_requests = [*recent, timestamp]

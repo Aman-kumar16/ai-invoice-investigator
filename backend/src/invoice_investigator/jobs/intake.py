@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from ..db.models import AuditEvent, DemoSession, InvoiceRecord, Job
 from ..db.session import engine, now
 from ..extraction import ExtractionError, TransientExtractionError, extract
+from ..extraction.errors import ExtractionDeferred
 from ..invoices.processing import save_result
 from ..invoices.schemas import InvoiceData
 from ..review.replacements import finish_replacement
@@ -30,7 +31,7 @@ class Work:
 def claim() -> Work | None:
     with Session(engine()) as db, db.begin():
         row = db.execute(
-            select(Job, InvoiceRecord.content, InvoiceRecord.filename)
+            select(Job, InvoiceRecord.content, InvoiceRecord.filename, DemoSession)
             .join(InvoiceRecord, Job.invoice_id == InvoiceRecord.id)
             .join(DemoSession)
             .where(
@@ -38,13 +39,19 @@ def claim() -> Work | None:
                 Job.status.in_(("queued", "processing")),
                 Job.available_at <= now(),
             )
-            .order_by(Job.available_at)
+            .order_by(
+                DemoSession.last_served_at.asc().nulls_first(),
+                InvoiceRecord.created_at,
+                Job.invoice_id,
+            )
             .limit(1)
-            .with_for_update(of=Job, skip_locked=True)
+            .with_for_update(of=(DemoSession, Job), skip_locked=True)
         ).first()
         if row is None:
             return None
-        job, content, filename = row
+        job, content, filename, session = row
+        # Claiming the job and recording its session's turn must be atomic.
+        session.last_served_at = now()
         if job.attempts >= MAX_ATTEMPTS:
             job.status = "failed"
             job.error = "Processing timed out. Please resubmit the invoice."
@@ -66,7 +73,14 @@ def claim() -> Work | None:
         return Work(job.invoice_id, job.attempts, content, filename)
 
 
-def finish(work: Work, data: InvoiceData | None = None, error: str | None = None, retry=False):
+def finish(
+    work: Work,
+    data: InvoiceData | None = None,
+    error: str | None = None,
+    retry=False,
+    *,
+    retry_at: datetime | None = None,
+):
     with Session(engine()) as db, db.begin():
         # A deleted session or superseded lease invalidates a late model response.
         record = db.scalar(
@@ -84,6 +98,11 @@ def finish(work: Work, data: InvoiceData | None = None, error: str | None = None
         if data is not None:
             save_result(db, record, data)
             record.job.status = "completed"
+        elif retry_at is not None:
+            record.job.status = "queued"
+            record.job.available_at = retry_at
+            # Deferral occurs before the provider call and spends no extraction attempt.
+            record.job.attempts -= 1
         elif retry and work.attempt < MAX_ATTEMPTS:
             record.job.status = "queued"
             record.job.available_at = now() + timedelta(seconds=10 * work.attempt)
@@ -116,6 +135,8 @@ def process_one() -> bool:
     try:
         data = extract(work.content, work.filename)
         finish(work, data=data)
+    except ExtractionDeferred as exc:
+        finish(work, retry_at=exc.retry_at)
     except TransientExtractionError as exc:
         finish(work, error=str(exc), retry=True)
     except ExtractionError as exc:

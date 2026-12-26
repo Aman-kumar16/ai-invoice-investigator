@@ -32,6 +32,7 @@ class DemoSession(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    last_served_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Supplier(Base):
@@ -153,6 +154,7 @@ class InvestigationRecord(Base):
         ForeignKey("invoices.id", ondelete="CASCADE"), primary_key=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(default="queued", index=True)
