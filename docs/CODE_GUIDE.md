@@ -23,14 +23,17 @@ Backend paths below start in `backend/src/invoice_investigator/`. Frontend paths
 | Link a correction | `review/replacements.py` reserves the link on upload. | `jobs/intake.py` finishes the link or releases it on failure, including a lease timeout. |
 | Read history | `db/models.py` maps audit events. | `features/review/AuditHistory.tsx` displays events and matching snapshots. |
 
-## Decisions worth explaining
+## Find the module you need
 
-- The API and worker share one backend package. Their separate entry points let slow model calls run outside web requests and database transactions.
-- PostgreSQL already stores pending work. The queue gives the least recently served ready session the next turn and takes its oldest ready job. The claim and turn update commit together. Global arrival order was simpler, but one visitor's batch could delay everyone else.
-- The database also tracks the shared Gemini allowance. If the minute limit blocks the first call, the worker can delay the same job. The worker keeps model calls outside the locking transaction.
-- An intake job can complete while matching places the invoice on hold. An investigation can then complete without changing that hold. The model has no approval or payment tool.
-- Shared relational mappings live in `db/models.py`. Alembic imports those mappings when building migration metadata. The modules share a single transaction where a use case needs it.
-- A session limits what a visitor can see. Synthetic order data is shared. Mail is available only through the server-selected sample. Manually uploading the same document does not attach a case.
+| If you need to change | Start in |
+| --- | --- |
+| Application programming interface (API) startup or worker dispatch | `main.py` or `worker.py` |
+| Which job runs next or when it can retry | `jobs/intake.py` and `jobs/investigation.py` |
+| Shared Gemini budget or provider settings | `infrastructure/gemini_budget.py` and `infrastructure/gemini.py` |
+| Database schema or migrations | `db/models.py` and `backend/migrations/versions/` |
+| Sample invoices and expected outcomes | [Development dataset](../evals/datasets/development/README.md) |
+
+For the reason behind these boundaries, see the [engineering log](ENGINEERING_LOG.md).
 
 ## Where to test changes
 
