@@ -1,5 +1,12 @@
 # Engineering log
 
+## Fair turns and Gemini capacity
+
+- **Problem.** A visitor could fill the front of the queue, and a temporary Gemini limit could force another upload.
+- **Decision.** Keep the existing PostgreSQL queue. Track the last turn per session and take its oldest ready job. If the minute limit blocks the first provider call, keep the job queued until a slot is eligible. Local jobs can keep moving.
+- **Alternative.** A global FIFO queue preserves arrival order. A broker such as Redis or Kafka adds another service while still needing a fairness policy. Revisit a broker if measured queue load warrants it.
+- **Limit.** The daily cap still applies to all sessions. The worker avoids restarting a partially completed investigation because that would repeat requests. Durable checkpoints would let it resume the next step.
+
 ## 23 December 2026 - Invoice intake
 
 We kept the first release to five tables. Original uploads live in PostgreSQL behind the invoice record so expiry removes the binary with the session. A separate object store would require coordinated cleanup. Revisit this choice if volume grows. Processing jobs use leases, a bounded retry count and row locking so model calls happen outside database transactions. A later milestone will add separate investigation and approval state.

@@ -1,4 +1,4 @@
-# V0.5 code walkthrough
+# Code walkthrough
 
 Start with one invoice. Upload `evals/datasets/development/inputs/over.xml` for a deterministic quantity hold, or use sample A to see an email-backed price investigation. The sample and investigation consume Gemini quota.
 
@@ -26,6 +26,8 @@ Backend paths below start in `backend/src/invoice_investigator/`. Frontend paths
 ## Decisions worth explaining
 
 - The API and worker share one backend package. Their separate entry points let slow model calls run outside web requests and database transactions.
+- PostgreSQL already stores pending work. The queue gives the least recently served ready session the next turn and takes its oldest ready job. The claim and turn update commit together. Global arrival order was simpler, but one visitor's batch could delay everyone else.
+- The database also tracks the shared Gemini allowance. If the minute limit blocks the first call, the worker can delay the same job. The worker keeps model calls outside the locking transaction.
 - An intake job can complete while matching places the invoice on hold. An investigation can then complete without changing that hold. The model has no approval or payment tool.
 - Shared relational mappings live in `db/models.py`. Alembic imports those mappings when building migration metadata. The modules share a single transaction where a use case needs it.
 - A session limits what a visitor can see. Synthetic order data is shared. Mail is available only through the server-selected sample. Manually uploading the same document does not attach a case.

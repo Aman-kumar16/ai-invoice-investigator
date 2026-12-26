@@ -9,9 +9,9 @@ from pypdf import PageObject, PdfReader
 from pypdf.errors import PyPdfError
 
 from ..infrastructure import gemini
-from ..infrastructure.gemini_budget import GeminiLimitReached
+from ..infrastructure.gemini_budget import GeminiLimitReached, GeminiMinuteLimit
 from ..invoices.schemas import Charge, InvoiceData
-from .errors import ExtractionError, TransientExtractionError
+from .errors import ExtractionDeferred, ExtractionError, TransientExtractionError
 from .xml import parse_xml
 
 _INSTRUCTIONS = """Transcribe only invoice data from the supplied text.
@@ -52,6 +52,8 @@ def _model_invoice(text: str) -> InvoiceData:
                 ),
             )
         return _Transcription.model_validate_json(response.text or "")
+    except GeminiMinuteLimit as exc:
+        raise ExtractionDeferred(exc.retry_at) from None
     except GeminiLimitReached as exc:
         raise ExtractionError(str(exc)) from None
     except (errors.ServerError, httpx.TransportError):

@@ -13,6 +13,7 @@ from invoice_investigator.db.models import (
     InvestigationRecord,
 )
 from invoice_investigator.db.session import engine, now
+from invoice_investigator.infrastructure.gemini_budget import GeminiMinuteLimit
 from invoice_investigator.investigation.schemas import Findings
 from invoice_investigator.jobs import intake
 from invoice_investigator.jobs import investigation as investigation_jobs
@@ -102,14 +103,21 @@ def test_investigation_failure(client, monkeypatch):
     assert not investigation_jobs.process_one()
 
 
-@pytest.mark.parametrize("daily_limit", [2, 3])
-def test_provider_503_recovery(client, monkeypatch, daily_limit):
+@pytest.mark.parametrize(
+    ("limit_setting", "limit", "message"),
+    [
+        ("GEMINI_DAILY_REQUEST_LIMIT", 3, None),
+        ("GEMINI_DAILY_REQUEST_LIMIT", 2, "daily Gemini limit"),
+        ("GEMINI_MINUTE_REQUEST_LIMIT", 2, "Review the evidence manually"),
+    ],
+)
+def test_provider_503_recovery(client, monkeypatch, limit_setting, limit, message):
     # Each provider attempt consumes budget, including a failed call and its retry.
     path = held_invoice(client, case=None)
     endpoint = path + "/investigate"
     assert client.post(endpoint).status_code == 202
     monkeypatch.setenv("GEMINI_API_KEY", "test-only")
-    monkeypatch.setenv("GEMINI_DAILY_REQUEST_LIMIT", str(daily_limit))
+    monkeypatch.setenv(limit_setting, str(limit))
     monkeypatch.setattr("invoice_investigator.investigation.agent.time.sleep", lambda _: None)
     lookup = types.GenerateContentResponse(
         candidates=[
@@ -142,14 +150,31 @@ def test_provider_503_recovery(client, monkeypatch, daily_limit):
         assert investigation_jobs.process_one()
         assert not investigation_jobs.process_one()
     row = client.get(path).json()
-    if daily_limit == 2:
+    if message:
         assert row["investigation"]["status"] == "failed"
-        assert "daily Gemini limit" in row["investigation"]["error"]
+        assert message in row["investigation"]["error"]
     else:
         assert row["investigation"]["status"] == "completed"
         assert row["investigation"]["result"]["uncertain"]
     assert row["matching"]["status"] == "hold"
-    assert generate.call_count == daily_limit
+    assert generate.call_count == limit
+
+
+def test_investigation_waits_before_first_request(client, monkeypatch):
+    # A minute denial before the first provider call returns the same investigation to the queue.
+    path = held_invoice(client, case=None)
+    assert client.post(path + "/investigate").status_code == 202
+    later = now() + timedelta(seconds=30)
+
+    def wait_for_capacity(*_):
+        raise GeminiMinuteLimit(later)
+
+    monkeypatch.setattr(investigation_jobs, "investigate", wait_for_capacity)
+    assert investigation_jobs.process_one()
+    assert client.get(path).json()["investigation"]["status"] == "queued"
+    assert not investigation_jobs.process_one()
+    monkeypatch.setattr(investigation_jobs, "now", lambda: later)
+    assert investigation_jobs.claim()
 
 
 def test_stalled_investigation(client):
