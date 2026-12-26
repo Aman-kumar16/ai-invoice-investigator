@@ -37,6 +37,10 @@ it("links a corrected upload", async () => {
   expect(fetch).toHaveBeenCalledOnce();
   expect(fetch).toHaveBeenCalledWith(
     "/api/v1/invoices?replaces=abc",
-    expect.objectContaining({ method: "POST", body: expect.any(FormData) }),
+    expect.objectContaining({
+      method: "POST",
+      body: expect.any(FormData),
+      credentials: "include",
+    }),
   );
 });

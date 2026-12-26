@@ -8,6 +8,7 @@ A buyer-side demo for German business-to-business invoices. Version 0.6 covers s
 2. Read the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from the browser through the API, worker, and database.
 3. Read the [engineering log](docs/ENGINEERING_LOG.md) for what we chose, what went wrong, and what would make us revisit a decision.
 4. Open the [live evaluation results](docs/DEVELOPMENT_RESULTS.md) for measured Gemini outcomes and limitations. The [evaluation strategy](docs/EVALUATION.md) explains how the cases were scored.
+5. Use the [deployment walkthrough](docs/DEPLOYMENT.md) to measure capacity and trace a release.
 
 The original scope and design are in the [Product Requirements Document](docs/Project-03-PRD-v0.2.docx) and [architecture baseline](docs/Project-03-Architecture-v0.3.docx). Use the root checkout on `main` for current project documentation. Local Git worktrees under `.tools/` reflect their checked-out branches.
 
@@ -43,6 +44,22 @@ The [development dataset](evals/datasets/development/README.md) contains the inv
 4. Both PDF cases should be held for the same EUR 200 price difference against PO-001 and GR-001. The two synthetic cases share invoice INV-DEMO-001 for EUR 1,428.00. Choose **Investigate** on each held invoice to compare the two procurement emails and the recommended next steps. Use separate browser sessions for the two samples. In one session the second submission is also a possible duplicate and uses local checks.
 
 The supported subset covers XRechnung 3.0 invoices in Universal Business Language (UBL) and Cross Industry Invoice (CII) syntax, hybrid ZUGFeRD EN 16931 PDFs with a single invoice XML attachment, and text PDFs. Scans, credit notes and full regulatory conformance validation are outside this increment.
+
+## Upload your own synthetic invoice
+
+Use a readable text PDF, supported invoice XML, or supported hybrid PDF up to 5 MiB. A text PDF needs Gemini for extraction. Use only synthetic data. Scanned PDFs without readable text and password-protected PDFs cannot be processed.
+
+The app looks for the invoice number and date, supplier and buyer, purchase order reference, currency, line items and quantities, prices, charges, and tax and totals. Missing or unclear fields can lead to review. Matching uses the suppliers, approved orders, and receipts already in the demo database. A purchase order number alone is insufficient because the order must belong to the identified supplier. An upload does not create supplier or procurement records.
+
+**Demo scenario.** In a fresh session, upload [the unknown-supplier invoice](evals/datasets/development/inputs/pdf/19-unknown-supplier.pdf). It names an unfamiliar supplier but references the seeded order PO-001. Show the extracted invoice and the supplier warning. Explain that a reviewer can see what was billed, but needs to verify the supplier before matching the order. The same fixture is case 19 in the evaluation dataset.
+
+## Upload your own synthetic invoice
+
+Use a readable text PDF, supported invoice XML, or supported hybrid PDF up to 5 MiB. A text PDF needs Gemini for extraction. Use only synthetic data. Scanned PDFs without readable text and password-protected PDFs cannot be processed.
+
+The app looks for the invoice number and date, supplier and buyer, purchase order reference, currency, line items and quantities, prices, charges, and tax and totals. Missing or unclear fields can lead to review. Matching uses the suppliers, approved orders, and receipts already in the demo database. A purchase order number alone is insufficient because the order must belong to the identified supplier. An upload does not create supplier or procurement records.
+
+**Demo scenario.** In a fresh session, upload [the unknown-supplier invoice](evals/datasets/development/inputs/pdf/19-unknown-supplier.pdf). It names an unfamiliar supplier but references the seeded order PO-001. Show the extracted invoice and the supplier warning. Explain that a reviewer can see what was billed, but needs to verify the supplier before matching the order. The same fixture is case 19 in the evaluation dataset.
 
 ## Three-way matching
 

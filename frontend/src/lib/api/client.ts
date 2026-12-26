@@ -1,10 +1,12 @@
-const root = "/api/v1";
+const apiOrigin = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+const root = `${apiOrigin}/api/v1`;
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(root + path, {
       cache: "no-store",
+      credentials: "include",
       ...init,
       signal: AbortSignal.timeout(30000),
     });

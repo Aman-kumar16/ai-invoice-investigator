@@ -125,6 +125,26 @@ def test_upload_session_limit(client):
         assert visitor.post(SAMPLE).status_code == 202
 
 
+def test_secure_cross_site_session_cookie(client, monkeypatch):
+    # Production can use a secure cookie when the static site calls the API origin.
+    monkeypatch.setenv("SECURE_COOKIES", "true")
+    monkeypatch.setenv("SESSION_COOKIE_SAMESITE", "none")
+    cookie = client.get(REGISTER).headers["set-cookie"].lower()
+    assert "secure" in cookie
+    assert "samesite=none" in cookie
+
+
+def test_cross_site_upload_requires_configured_frontend_origin(client, monkeypatch):
+    # A configured static-site origin may post while an unrelated site remains blocked.
+    from invoice_investigator import main
+
+    monkeypatch.setattr(main, "ALLOWED_ORIGINS", {"https://invoice.example"})
+    headers = {"sec-fetch-site": "cross-site", "origin": "https://attacker.example"}
+    assert client.post(SAMPLE, headers=headers).status_code == 403
+    headers["origin"] = "https://invoice.example"
+    assert client.post(SAMPLE, headers=headers).status_code == 202
+
+
 def test_unknown_invoice_lookup(client):
     # A missing identifier returns the same error on read and locked investigation paths.
     path = REGISTER + "/00000000-0000-0000-0000-000000000001"
