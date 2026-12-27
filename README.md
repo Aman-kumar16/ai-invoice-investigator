@@ -4,11 +4,12 @@ A buyer-side demo for German business-to-business invoices. Version 0.6 covers s
 
 ## Start here
 
-1. Follow [Run locally](#run-locally), then [try the workflow](#try-the-workflow) with a sample invoice.
-2. Read the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from the browser through the API, worker, and database.
-3. Read the [engineering log](docs/ENGINEERING_LOG.md) for what we chose, what went wrong, and what would make us revisit a decision.
-4. Open the [live evaluation results](docs/DEVELOPMENT_RESULTS.md) for measured Gemini outcomes and limitations. The [evaluation strategy](docs/EVALUATION.md) explains how the cases were scored.
-5. Use the [deployment walkthrough](docs/DEPLOYMENT.md) to measure capacity and trace a release.
+1. Read the [project owner guide](docs/PROJECT_OWNER_GUIDE.md) for the short product, sample and reading-order overview.
+2. Follow [Run locally](#run-locally), then [try the workflow](#try-the-workflow) with a synthetic invoice.
+3. Read the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from the browser through the API, worker and database.
+4. Read the [engineering log](docs/ENGINEERING_LOG.md) for choices, challenges and conditions that could make us revisit a decision.
+5. Open the [evaluation results](docs/DEVELOPMENT_RESULTS.md) for measured Gemini outcomes and limits. The [evaluation strategy](docs/EVALUATION.md) explains scoring and known gaps.
+6. Use the [deployment guide](docs/DEPLOYMENT.md) to understand the live setup, checks and rollback.
 
 The original scope and design are in the [Product Requirements Document](docs/Project-03-PRD-v0.2.docx) and [architecture baseline](docs/Project-03-Architecture-v0.3.docx). Use the root checkout on `main` for current project documentation. Local Git worktrees under `.tools/` reflect their checked-out branches.
 
@@ -44,14 +45,6 @@ The [development dataset](evals/datasets/development/README.md) contains the inv
 4. Both PDF cases should be held for the same EUR 200 price difference against PO-001 and GR-001. The two synthetic cases share invoice INV-DEMO-001 for EUR 1,428.00. Choose **Investigate** on each held invoice to compare the two procurement emails and the recommended next steps. Use separate browser sessions for the two samples. In one session the second submission is also a possible duplicate and uses local checks.
 
 The supported subset covers XRechnung 3.0 invoices in Universal Business Language (UBL) and Cross Industry Invoice (CII) syntax, hybrid ZUGFeRD EN 16931 PDFs with a single invoice XML attachment, and text PDFs. Scans, credit notes and full regulatory conformance validation are outside this increment.
-
-## Upload your own synthetic invoice
-
-Use a readable text PDF, supported invoice XML, or supported hybrid PDF up to 5 MiB. A text PDF needs Gemini for extraction. Use only synthetic data. Scanned PDFs without readable text and password-protected PDFs cannot be processed.
-
-The app looks for the invoice number and date, supplier and buyer, purchase order reference, currency, line items and quantities, prices, charges, and tax and totals. Missing or unclear fields can lead to review. Matching uses the suppliers, approved orders, and receipts already in the demo database. A purchase order number alone is insufficient because the order must belong to the identified supplier. An upload does not create supplier or procurement records.
-
-**Demo scenario.** In a fresh session, upload [the unknown-supplier invoice](evals/datasets/development/inputs/pdf/19-unknown-supplier.pdf). It names an unfamiliar supplier but references the seeded order PO-001. Show the extracted invoice and the supplier warning. Explain that a reviewer can see what was billed, but needs to verify the supplier before matching the order. The same fixture is case 19 in the evaluation dataset.
 
 ## Upload your own synthetic invoice
 
@@ -109,4 +102,4 @@ See the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from upload t
 
 The browser stores an anonymous session cookie. Access expires after two hours from session creation. The running worker periodically removes expired sessions and their invoices, documents, lines and jobs. If it is stopped, cleanup resumes when it restarts. This does not control provider retention or copies in database backups.
 
-Compose binds to localhost. Do not expose the development server publicly. Public deployment still requires transport security, secure cookies, global request and model budgets, abuse controls, retention verification and a production frontend server.
+Local Compose binds to localhost; do not expose the development setup publicly. The live Render demo uses HTTPS, secure cross-origin sessions, a shared Gemini budget and a hosted Supabase PostgreSQL database. The free hosting tiers can sleep or pause; see the [deployment guide](docs/DEPLOYMENT.md) for the current limits and release checks.
