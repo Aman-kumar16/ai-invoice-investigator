@@ -48,13 +48,15 @@ Use Python string enums and database enum or CHECK constraints for the following
 | Field | Allowed values |
 |---|---|
 | PurchaseOrder.status | approved (only V1 state) |
-| Invoice.validation_status | pending, matched, exception |
+| Invoice.validation_status | pending, matched, exception, failed |
 | Invoice.approval_status | pending, approved, rejected |
-| Investigation.status | pending, completed, resolved |
+| Investigation.status | pending, completed, failed, resolved |
 | ProcessingJob.job_type | invoice_processing, investigation |
 | ProcessingJob.status | queued, processing, completed, failed |
 
-The job type is required and defaults to `invoice_processing` for extraction and validation. When an investigation is requested, the workflow reuses the same row for `investigation`, which performs AI evidence retrieval and investigation. Exact requeue and retry behavior is pending workflow design.
+The job type is required and defaults to `invoice_processing` for extraction and validation. When an investigation is requested, the workflow reuses the same row for `investigation`, which performs AI evidence retrieval and investigation.
+
+When technical retries are exhausted, the workflow marks the job and its associated phase as `failed`. For `invoice_processing` this is `Invoice.validation_status`. For `investigation` it is `Investigation.status`. Technical error details are stored exclusively in `ProcessingJob.error`. Manual retry requeues the job and resets its retry counter. The application will implement these transitions in the workflow increment.
 
 Audit event types and exact JSON contracts remain to be defined.
 

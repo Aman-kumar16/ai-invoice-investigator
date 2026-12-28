@@ -21,6 +21,7 @@ from invoice_investigator.db.v1.models import (
     Email,
     GeminiUsage,
     GoodsReceipt,
+    Investigation,
     Invoice,
     ProcessingJob,
     PurchaseOrder,
@@ -28,7 +29,12 @@ from invoice_investigator.db.v1.models import (
     Supplier,
 )
 from invoice_investigator.db.v1.seed import TABLES, seed
-from invoice_investigator.db.v1.states import JobType, PurchaseOrderStatus
+from invoice_investigator.db.v1.states import (
+    InvestigationStatus,
+    JobType,
+    PurchaseOrderStatus,
+    ValidationStatus,
+)
 
 BACKEND = Path(__file__).parents[2]
 FIXTURE = BACKEND.parent / "evals/datasets/development/seed/procurement.json"
@@ -166,6 +172,28 @@ def test_processing_job_type_upgrade_and_reuse(database):
             text("UPDATE processing_jobs SET job_type = 'investigation' WHERE invoice_id = 'inv1'")
         )
         assert db.execute(job).one()[0] is JobType.INVESTIGATION
+
+
+def test_upgrade_workflow_failure_statuses(database):
+    # Existing rows survive the upgrade, and PostgreSQL and the ORM both accept failed.
+    engine, _ = database
+    with engine.begin() as db:
+        config = Config(str(BACKEND / "alembic-v1.ini"))
+        config.attributes["connection"] = db
+        command.downgrade(config, "v1_0003")
+        prepare_invoices(db)
+        db.execute(text("UPDATE invoices SET validation_status = 'matched' WHERE id = 'inv1'"))
+        db.execute(text("UPDATE investigations SET status = 'completed' WHERE id = 'i1'"))
+        command.upgrade(config, "head")
+
+        validation = select(Invoice.validation_status).where(Invoice.id == "inv1")
+        investigation = select(Investigation.status).where(Investigation.id == "i1")
+        assert db.scalar(validation) is ValidationStatus.MATCHED
+        assert db.scalar(investigation) is InvestigationStatus.COMPLETED
+        db.execute(text("UPDATE invoices SET validation_status = 'failed' WHERE id = 'inv1'"))
+        db.execute(text("UPDATE investigations SET status = 'failed' WHERE id = 'i1'"))
+        assert db.scalar(validation) is ValidationStatus.FAILED
+        assert db.scalar(investigation) is InvestigationStatus.FAILED
 
 
 @pytest.mark.parametrize(

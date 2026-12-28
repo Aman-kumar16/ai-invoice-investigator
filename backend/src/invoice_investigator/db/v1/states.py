@@ -9,6 +9,7 @@ class ValidationStatus(StrEnum):
     PENDING = "pending"
     MATCHED = "matched"
     EXCEPTION = "exception"
+    FAILED = "failed"
 
 
 class ApprovalStatus(StrEnum):
@@ -20,6 +21,7 @@ class ApprovalStatus(StrEnum):
 class InvestigationStatus(StrEnum):
     PENDING = "pending"
     COMPLETED = "completed"
+    FAILED = "failed"
     RESOLVED = "resolved"
 
 

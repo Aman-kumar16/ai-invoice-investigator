@@ -32,9 +32,10 @@ Status: agreed design baseline; implementation and runtime verification pending.
 
 ## State and infrastructure
 
-- Validation: pending, matched, exception. Approval: pending, approved, rejected. Investigation: pending, completed, resolved. One investigation per invoice.
+- Validation can be pending, matched, exception, or failed. Approval can be pending, approved, or rejected. Investigation can be pending, completed, failed, or resolved. An invoice has at most one investigation.
 - Use typed enums for finite lifecycle states and enforce allowed values in PostgreSQL (native enum or CHECK constraint). See DATABASE_SCHEMA.md.
 - Reuse one PostgreSQL processing job per invoice. The job starts as `invoice_processing` for extraction and validation and can later be reused as `investigation` for AI evidence retrieval and investigation.
+- When technical retries are exhausted, mark the job and its corresponding validation or investigation status as failed. Record technical error details exclusively on the job. Manual retry requeues the job and resets its retry counter.
 - Retain existing session and Gemini usage tracking. Shared procurement and emails are read-only for demo users. Invoice history and related records are session-isolated.
 - Supabase PostgreSQL and private Storage, Render deployment, existing FastAPI/React infrastructure. No public deployment in this increment.
 
