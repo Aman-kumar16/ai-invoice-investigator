@@ -60,13 +60,15 @@ All routes use `/api/v1`.
 | GET | `/invoice-samples/{id}` | 200: original sample PDF, `application/pdf`; preview does not submit |
 | POST | `/invoices` | 202: submit `{ "sample_id": "<catalogue entry ID>" }`, return `{ "invoice_id": "<new invoice ID>" }` |
 | GET | `/invoices` | 200: current-session invoice register, newest first |
-| GET | `/invoices/{id}` | 200: invoice details, lines, validation findings, job status and investigation results if requested |
+| GET | `/invoices/{id}` | 200: invoice details, lines, validation findings, job status, investigation results, recorded audit history and review eligibility |
 | GET | `/invoices/{id}/document` | 200: backend retrieves private PDF and returns `application/pdf` after session authorization |
 | POST | `/invoices/{id}/retry` | 202: requeue failed job, no request body; reset attempts and relevant phase to pending |
 | POST | `/invoices/{id}/investigate` | 202 and `{"invoice_id":"…"}`: start the one allowed investigation |
 | POST | `/invoices/{id}/decision` | 200 and `{"invoice_id":"…","approval_status":"…"}`: record a human action |
 
 Register fields: id, invoice_number, supplier_name, gross_amount, currency, validation_status, approval_status, created_at and processing_status. Detail returns persisted claims, verified links, lines, charges, validation results, job and investigation state. Preserve nullable fields and decimal precision with JSON strings for monetary and quantity values. Use 404 for inaccessible invoices, 409 for conflicting workflow transitions, and 422 for invalid request fields. Retry a failed job in its current stage. Sample ID is resolved at intake and never becomes invoice business data or model input. Create invoice and initial job atomically. Document access streams the PDF through the backend.
+
+Invoice detail exposes `audit_events` in chronological order with event ID, event type, timestamp and recorded details such as a decision reason. It also exposes `review.can_investigate`, `review.approval_reason_required` and `review.approval_block_reason`. A null approval block reason indicates current eligibility. The action endpoints recheck the same rules under the workflow locks, including current billing limits. Both fields are accessible only to the invoice's session.
 
 ```mermaid
 sequenceDiagram

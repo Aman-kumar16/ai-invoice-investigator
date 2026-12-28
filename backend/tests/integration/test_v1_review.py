@@ -32,6 +32,12 @@ __all__ = ["database", "invoice_client", "procurement_client", "seeded"]
 def test_matched_invoice_can_be_escalated_then_approved(invoice_client, seeded):
     # Escalation is auditable and leaves the invoice eligible for an irreversible decision.
     path = submit(invoice_client, "s01")
+    pending = invoice_client.get(path).json()
+    assert pending["audit_events"][0]["event_type"] == "submitted"
+    assert (
+        pending["review"]["approval_block_reason"]
+        == "Invoice validation must complete before approval."
+    )
     assert process_one(read_pdf=lambda key: b"pdf", extract=lambda pdf: claims(SCENARIOS[0]))
     decision = f"{path}/decision"
     assert (
@@ -42,7 +48,18 @@ def test_matched_invoice_can_be_escalated_then_approved(invoice_client, seeded):
     )
     assert invoice_client.get(path).json()["approval_status"] == "pending"
     assert invoice_client.post(decision, json={"action": "approve"}).status_code == 200
-    assert invoice_client.get(path).json()["approval_status"] == "approved"
+    detail = invoice_client.get(path).json()
+    assert detail["approval_status"] == "approved"
+    assert [
+        (event["event_type"], event["details"].get("reason"))
+        for event in detail["audit_events"]
+        if event["event_type"].startswith("decision_")
+    ] == [
+        ("decision_escalated", "Check terms"),
+        ("decision_approved", None),
+    ]
+    with TestClient(app) as another_session:
+        assert another_session.get(path).status_code == 404
     assert (
         invoice_client.post(
             decision, json={"action": "reject", "reason": "Changed mind"}
@@ -61,6 +78,12 @@ def test_investigation_queues_once_and_cannot_approve_before_completion(invoice_
     # The investigation stage reuses the invoice job and blocks premature approval.
     path = submit(invoice_client, "s04")
     assert process_one(read_pdf=lambda key: b"pdf", extract=lambda pdf: claims(SCENARIOS[4]))
+    review = invoice_client.get(path).json()["review"]
+    assert review == {
+        "can_investigate": True,
+        "approval_reason_required": True,
+        "approval_block_reason": "Complete the investigation before approving this exception.",
+    }
     assert (
         invoice_client.post(
             f"{path}/decision", json={"action": "approve", "reason": "Verified"}
@@ -71,6 +94,7 @@ def test_investigation_queues_once_and_cannot_approve_before_completion(invoice_
     assert invoice_client.post(f"{path}/investigate").status_code == 409
     detail = invoice_client.get(path).json()
     assert detail["investigation"]["status"] == "pending"
+    assert detail["review"]["can_investigate"] is False
     assert (detail["job"]["job_type"], detail["job"]["status"], detail["job"]["attempts"]) == (
         "investigation",
         "queued",

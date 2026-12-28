@@ -51,6 +51,24 @@ def check_billing(db: DbSession, invoice: Invoice) -> None:
             raise DecisionConflict("Cumulative billing exceeds ordered or received quantity.")
 
 
+def require_approval(db: DbSession, invoice: Invoice, investigation: Investigation | None) -> None:
+    if invoice.approval_status != ApprovalStatus.PENDING:
+        raise DecisionConflict("This invoice already has a final decision.")
+    if invoice.validation_status == ValidationStatus.EXCEPTION:
+        failed = {
+            check.get("check")
+            for check in invoice.validation_results or []
+            if check.get("status") == "failed"
+        }
+        if not failed or not failed <= {"unit_price", "unexpected_charges"}:
+            raise DecisionConflict("This invoice has an exception that blocks approval.")
+        if not investigation or investigation.status != InvestigationStatus.COMPLETED:
+            raise DecisionConflict("Complete the investigation before approving this exception.")
+    elif invoice.validation_status != ValidationStatus.MATCHED:
+        raise DecisionConflict("Invoice validation must complete before approval.")
+    check_billing(db, invoice)
+
+
 def decide(db: DbSession, invoice: Invoice, action: Action, reason: str | None) -> None:
     # Same lock as validation completion. Refresh reads made before waiting for it.
     db.execute(select(Session.id).where(Session.id == invoice.session_id).with_for_update())
@@ -58,25 +76,12 @@ def decide(db: DbSession, invoice: Invoice, action: Action, reason: str | None) 
     if invoice.approval_status != ApprovalStatus.PENDING:
         raise DecisionConflict("This invoice already has a final decision.")
     investigation = db.scalar(select(Investigation).where(Investigation.invoice_id == invoice.id))
-    exceptional = invoice.validation_status == ValidationStatus.EXCEPTION
-    if not reason and (action != Action.APPROVE or exceptional):
+    if not reason and (
+        action != Action.APPROVE or invoice.validation_status == ValidationStatus.EXCEPTION
+    ):
         raise DecisionConflict("A reason is required for this decision.")
     if action == Action.APPROVE:
-        if exceptional:
-            failed = {
-                check.get("check")
-                for check in invoice.validation_results or []
-                if check.get("status") == "failed"
-            }
-            if not failed or not failed <= {"unit_price", "unexpected_charges"}:
-                raise DecisionConflict("This invoice has an exception that blocks approval.")
-            if not investigation or investigation.status != InvestigationStatus.COMPLETED:
-                raise DecisionConflict(
-                    "Complete the investigation before approving this exception."
-                )
-        elif invoice.validation_status != ValidationStatus.MATCHED:
-            raise DecisionConflict("Invoice validation must complete before approval.")
-        check_billing(db, invoice)
+        require_approval(db, invoice, investigation)
         invoice.approval_status = ApprovalStatus.APPROVED
         event = "decision_approved"
     elif action == Action.REJECT:

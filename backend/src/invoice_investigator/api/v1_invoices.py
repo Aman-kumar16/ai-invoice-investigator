@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Text, cast, select
 
-from ..db.v1.models import Investigation, Invoice, ProcessingJob
+from ..db.v1.models import AuditEvent, Investigation, Invoice, ProcessingJob
 from ..db.v1.states import ApprovalStatus, JobStatus, JobType, ValidationStatus
 from ..extraction.errors import ExtractionError
 from ..infrastructure import storage
@@ -82,6 +82,20 @@ class JobResponse(BaseModel):
     error: str | None
 
 
+class AuditEventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    event_type: str
+    details: dict
+    created_at: datetime
+
+
+class ReviewResponse(BaseModel):
+    can_investigate: bool
+    approval_reason_required: bool
+    approval_block_reason: str | None
+
+
 class InvoiceDetail(RegisterEntry):
     po_number: str | None
     purchase_order_id: str | None
@@ -97,6 +111,31 @@ class InvoiceDetail(RegisterEntry):
     lines: list[LineResponse]
     job: JobResponse | None
     investigation: InvestigationView | None
+    audit_events: list[AuditEventResponse]
+    review: ReviewResponse
+
+
+def review_view(
+    db: Database,
+    invoice: Invoice,
+    job: ProcessingJob | None,
+    investigation: Investigation | None,
+) -> ReviewResponse:
+    approval_block_reason = None
+    try:
+        decisions.require_approval(db, invoice, investigation)
+    except decisions.DecisionConflict as exc:
+        approval_block_reason = str(exc)
+    can_investigate = True
+    try:
+        investigation_workflow.require_investigation(invoice, job, investigation is not None)
+    except investigation_workflow.InvestigationConflict:
+        can_investigate = False
+    return ReviewResponse(
+        can_investigate=can_investigate,
+        approval_reason_required=invoice.validation_status == ValidationStatus.EXCEPTION,
+        approval_block_reason=approval_block_reason,
+    )
 
 
 def require_invoice(db: Database, sid: str, invoice_id: str) -> Invoice:
@@ -194,6 +233,12 @@ def get_invoice(invoice_id: str, db: Database, sid: InvoiceSession) -> InvoiceDe
             "additional_charges": json.loads(charges or "[]", parse_float=Decimal),
             "lines": queries.lines(db, invoice.id),
             "job": job,
+            "review": review_view(db, invoice, job, investigation),
+            "audit_events": db.scalars(
+                select(AuditEvent)
+                .where(AuditEvent.invoice_id == invoice.id)
+                .order_by(AuditEvent.created_at, AuditEvent.id)
+            ).all(),
             "investigation": InvestigationView.from_record(investigation)
             if investigation
             else None,

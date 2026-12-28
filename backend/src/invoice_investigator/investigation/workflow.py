@@ -12,12 +12,9 @@ class InvestigationConflict(ValueError):
     pass
 
 
-def start(db: DbSession, invoice: Invoice) -> None:
-    job = db.scalar(
-        select(ProcessingJob).where(ProcessingJob.invoice_id == invoice.id).with_for_update()
-    )
-    db.execute(select(Session.id).where(Session.id == invoice.session_id).with_for_update())
-    db.refresh(invoice)
+def require_investigation(
+    invoice: Invoice, job: ProcessingJob | None, investigation_exists: bool
+) -> ProcessingJob:
     if (
         invoice.approval_status != ApprovalStatus.PENDING
         or invoice.validation_status != ValidationStatus.EXCEPTION
@@ -34,8 +31,22 @@ def start(db: DbSession, invoice: Invoice) -> None:
     }
     if not failed or failed == {"duplicate_invoice"}:
         raise InvestigationConflict("No eligible discrepancy to investigate.")
-    if db.scalar(select(Investigation.id).where(Investigation.invoice_id == invoice.id)):
+    if investigation_exists:
         raise InvestigationConflict("An investigation already exists for this invoice.")
+    return job
+
+
+def start(db: DbSession, invoice: Invoice) -> None:
+    job = db.scalar(
+        select(ProcessingJob).where(ProcessingJob.invoice_id == invoice.id).with_for_update()
+    )
+    db.execute(select(Session.id).where(Session.id == invoice.session_id).with_for_update())
+    db.refresh(invoice)
+    investigation_exists = (
+        db.scalar(select(Investigation.id).where(Investigation.invoice_id == invoice.id))
+        is not None
+    )
+    job = require_investigation(invoice, job, investigation_exists)
     job.job_type = JobType.INVESTIGATION
     job.status = JobStatus.QUEUED
     job.attempts = 0
