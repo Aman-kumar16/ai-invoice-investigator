@@ -1,0 +1,79 @@
+[
+  {
+    "id": "s01",
+    "name": "Successful three-way matching",
+    "description": "Successful three-way matching",
+    "file_name": "DT-2026-101.pdf",
+    "file_path": "samples/DT-2026-101.pdf"
+  },
+  {
+    "id": "s02",
+    "name": "Partial delivery and partial billing",
+    "description": "Partial delivery and partial billing",
+    "file_name": "DI-2026-102.pdf",
+    "file_path": "samples/DI-2026-102.pdf"
+  },
+  {
+    "id": "s03-a",
+    "name": "Multiple invoices against one PO",
+    "description": "Multiple invoices against one PO — submit and approve first",
+    "file_name": "DI-2026-103.pdf",
+    "file_path": "samples/DI-2026-103.pdf"
+  },
+  {
+    "id": "s03-b",
+    "name": "Multiple invoices against one PO",
+    "description": "Multiple invoices against one PO — submit after first invoice approval",
+    "file_name": "DI-2026-104.pdf",
+    "file_path": "samples/DI-2026-104.pdf"
+  },
+  {
+    "id": "s04",
+    "name": "Price mismatch",
+    "description": "Price mismatch",
+    "file_name": "DT-2026-105.pdf",
+    "file_path": "samples/DT-2026-105.pdf"
+  },
+  {
+    "id": "s05",
+    "name": "Quantity mismatch",
+    "description": "Quantity mismatch",
+    "file_name": "DI-2026-106.pdf",
+    "file_path": "samples/DI-2026-106.pdf"
+  },
+  {
+    "id": "s06",
+    "name": "Missing goods receipt",
+    "description": "Missing goods receipt",
+    "file_name": "DI-2026-107.pdf",
+    "file_path": "samples/DI-2026-107.pdf"
+  },
+  {
+    "id": "s07",
+    "name": "Invalid or missing purchase order",
+    "description": "Invalid or missing purchase order — incorrect PO reference",
+    "file_name": "DB-2026-108.pdf",
+    "file_path": "samples/DB-2026-108.pdf"
+  },
+  {
+    "id": "s07-missing",
+    "name": "Invalid or missing purchase order",
+    "description": "Invalid or missing purchase order — absent PO reference",
+    "file_name": "DB-2026-109.pdf",
+    "file_path": "samples/DB-2026-109.pdf"
+  },
+  {
+    "id": "s08",
+    "name": "Duplicate invoice",
+    "description": "Duplicate invoice — submit this same PDF twice",
+    "file_name": "DB-2026-110.pdf",
+    "file_path": "samples/DB-2026-110.pdf"
+  },
+  {
+    "id": "s09",
+    "name": "Unexpected charges",
+    "description": "Unexpected charges",
+    "file_name": "DT-2026-111.pdf",
+    "file_path": "samples/DT-2026-111.pdf"
+  }
+]

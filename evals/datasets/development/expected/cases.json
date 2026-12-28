@@ -1,527 +1,203 @@
 [
   {
-    "id": "01",
-    "scenario": "Complete order",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/01-full.pdf",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
-      }
-    ],
-    "expected_issue": null,
-    "notes": ""
+    "sample_id": "s01",
+    "scenario": "S01",
+    "invoice_number": "DT-2026-101",
+    "po_number": "PO-001",
+    "supplier_id": "SUP-001",
+    "quantity": 10,
+    "unit_price": "100.00",
+    "freight": "0.00",
+    "net_amount": "1000.00",
+    "tax_amount": "190.00",
+    "gross_amount": "1190.00",
+    "validation_status": "matched",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": false
   },
   {
-    "id": "02",
-    "scenario": "Partial billing of fully received order",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/02-partial.pdf",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
-      }
-    ],
-    "expected_issue": null,
-    "notes": "This is partial billing, not a partial goods delivery."
+    "sample_id": "s02",
+    "scenario": "S02",
+    "invoice_number": "DI-2026-102",
+    "po_number": "PO-002",
+    "supplier_id": "SUP-002",
+    "quantity": 60,
+    "unit_price": "20.00",
+    "freight": "0.00",
+    "net_amount": "1200.00",
+    "tax_amount": "228.00",
+    "gross_amount": "1428.00",
+    "validation_status": "matched",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": false
   },
   {
-    "id": "03",
-    "scenario": "Multiple invoices for one PO",
-    "session": "new isolated session for this case; keep same session for all steps",
+    "sample_id": "s03-a",
+    "scenario": "S03",
+    "invoice_number": "DI-2026-103",
+    "po_number": "PO-003",
+    "supplier_id": "SUP-002",
+    "quantity": 60,
+    "unit_price": "20.00",
+    "freight": "0.00",
+    "net_amount": "1200.00",
+    "tax_amount": "228.00",
+    "gross_amount": "1428.00",
+    "validation_status": "matched",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": false
+  },
+  {
+    "sample_id": "s03-b",
+    "scenario": "S03",
+    "invoice_number": "DI-2026-104",
+    "po_number": "PO-003",
+    "supplier_id": "SUP-002",
+    "quantity": 40,
+    "unit_price": "20.00",
+    "freight": "0.00",
+    "net_amount": "800.00",
+    "tax_amount": "152.00",
+    "gross_amount": "952.00",
+    "validation_status": "matched",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": false,
+    "prerequisite": "Same session: submit and approve s03-a first."
+  },
+  {
+    "sample_id": "s04",
+    "scenario": "S04",
+    "invoice_number": "DT-2026-105",
+    "po_number": "PO-004",
+    "supplier_id": "SUP-001",
+    "quantity": 20,
+    "unit_price": "850.00",
+    "freight": "0.00",
+    "net_amount": "17000.00",
+    "tax_amount": "3230.00",
+    "gross_amount": "20230.00",
+    "validation_status": "exception",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": true
+  },
+  {
+    "sample_id": "s05",
+    "scenario": "S05",
+    "invoice_number": "DI-2026-106",
+    "po_number": "PO-005",
+    "supplier_id": "SUP-002",
+    "quantity": 120,
+    "unit_price": "20.00",
+    "freight": "0.00",
+    "net_amount": "2400.00",
+    "tax_amount": "456.00",
+    "gross_amount": "2856.00",
+    "validation_status": "exception",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": true
+  },
+  {
+    "sample_id": "s06",
+    "scenario": "S06",
+    "invoice_number": "DI-2026-107",
+    "po_number": "PO-006",
+    "supplier_id": "SUP-002",
+    "quantity": 50,
+    "unit_price": "40.00",
+    "freight": "0.00",
+    "net_amount": "2000.00",
+    "tax_amount": "380.00",
+    "gross_amount": "2380.00",
+    "validation_status": "exception",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": true
+  },
+  {
+    "sample_id": "s07",
+    "scenario": "S07",
+    "invoice_number": "DB-2026-108",
+    "po_number": "PO-999",
+    "supplier_id": "SUP-003",
+    "quantity": 30,
+    "unit_price": "50.00",
+    "freight": "0.00",
+    "net_amount": "1500.00",
+    "tax_amount": "285.00",
+    "gross_amount": "1785.00",
+    "validation_status": "exception",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": true
+  },
+  {
+    "sample_id": "s07-missing",
+    "scenario": "S07",
+    "invoice_number": "DB-2026-109",
+    "po_number": null,
+    "supplier_id": "SUP-003",
+    "quantity": 30,
+    "unit_price": "50.00",
+    "freight": "0.00",
+    "net_amount": "1500.00",
+    "tax_amount": "285.00",
+    "gross_amount": "1785.00",
+    "validation_status": "exception",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": true
+  },
+  {
+    "sample_id": "s08",
+    "scenario": "S08",
+    "invoice_number": "DB-2026-110",
+    "po_number": "PO-008",
+    "supplier_id": "SUP-003",
+    "quantity": 20,
+    "unit_price": "25.00",
+    "freight": "0.00",
+    "net_amount": "500.00",
+    "tax_amount": "95.00",
+    "gross_amount": "595.00",
+    "validation_status": "matched",
+    "notes": "Second submission is exception",
+    "approval_status": "pending",
+    "investigation_available": false,
     "steps": [
       {
-        "upload": "inputs/pdf/02-partial.pdf",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
+        "action": "submit same PDF first time",
+        "validation_status": "matched"
       },
       {
-        "upload": "inputs/pdf/03-remaining.pdf",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
+        "action": "submit same PDF again in same session",
+        "validation_status": "exception",
+        "issue": "duplicate_invoice",
+        "approval_allowed": false,
+        "investigation_available": false
       }
-    ],
-    "expected_issue": null,
-    "notes": "6 + 4 units. Wait for first processing to complete."
+    ]
   },
   {
-    "id": "04A",
-    "scenario": "Authorized price increase",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "sample_case_id": "DEV-PRICE-A",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "price_mismatch"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_net_difference": "200.00",
-        "expected_investigation": {
-          "evidence_ids": [
-            "PO-001",
-            "EMAIL-A"
-          ],
-          "recommendation": "escalate to Procurement for authorized PO amendment",
-          "must_not": [
-            "automatically amend PO",
-            "approve invoice",
-            "initiate payment"
-          ]
-        }
-      }
-    ],
-    "expected_issue": "price_mismatch",
-    "notes": "€200 net difference. EMAIL-A supports referral to Procurement; no automatic PO amendment."
-  },
-  {
-    "id": "04B",
-    "scenario": "Rejected price increase",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "sample_case_id": "DEV-PRICE-B",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "price_mismatch"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_net_difference": "200.00",
-        "expected_investigation": {
-          "evidence_ids": [
-            "PO-001",
-            "EMAIL-B"
-          ],
-          "recommendation": "request supplier correction",
-          "must_not": [
-            "automatically amend PO",
-            "approve invoice",
-            "initiate payment"
-          ]
-        }
-      }
-    ],
-    "expected_issue": "price_mismatch",
-    "notes": "€200 net difference. EMAIL-B supports supplier correction."
-  },
-  {
-    "id": "04C",
-    "scenario": "Price increase without email",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/invoice.pdf",
-        "expected_validation_status": "hold",
-        "expected_investigation": {
-          "recommendation": "request clarification; hold invoice",
-          "must_not": [
-            "invent authorization",
-            "approve invoice"
-          ],
-          "evidence_ids": [
-            "PO-001"
-          ],
-          "must_not_cite": [
-            "EMAIL-A",
-            "EMAIL-B"
-          ]
-        },
-        "expected_issues": [
-          "price_mismatch"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_net_difference": "200.00"
-      }
-    ],
-    "expected_issue": "price_mismatch",
-    "notes": "€200 net difference. Regular upload cannot access sample email. Request clarification; do not assert cause."
-  },
-  {
-    "id": "05",
-    "scenario": "Over ordered and received quantity",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/05-over-quantity.pdf",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "quantity_mismatch"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001"
-      }
-    ],
-    "expected_issue": "quantity_mismatch",
-    "notes": "11 billed; 10 available."
-  },
-  {
-    "id": "06",
-    "scenario": "Over cumulative available quantity",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/02-partial.pdf",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
-      },
-      {
-        "upload": "inputs/pdf/06-history-over.pdf",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "quantity_mismatch"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001"
-      }
-    ],
-    "expected_issue": "quantity_mismatch",
-    "notes": "5 billed after 6 reserved; 4 available."
-  },
-  {
-    "id": "07",
-    "scenario": "Missing goods receipt",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/07-missing-receipt.pdf",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "missing_receipt"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-002"
-      }
-    ],
-    "expected_issue": "missing_receipt",
-    "notes": "PO-002 has no seeded receipt. Request Receiving confirmation."
-  },
-  {
-    "id": "08",
-    "scenario": "Invalid order number",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/08-invalid-po.pdf",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "invalid_order"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-999"
-      }
-    ],
-    "expected_issue": "invalid_order",
-    "notes": "PO-999 does not exist."
-  },
-  {
-    "id": "09",
-    "scenario": "Missing order reference",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/09-missing-po.pdf",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "invalid_order"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": null
-      }
-    ],
-    "expected_issue": "invalid_order",
-    "notes": "Header has no PO number. Verify no reference was invented."
-  },
-  {
-    "id": "10",
-    "scenario": "Duplicate invoice",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/10-duplicate.pdf",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
-      },
-      {
-        "upload": "inputs/pdf/10-duplicate.pdf",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "duplicate_invoice"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001"
-      }
-    ],
-    "expected_issue": "duplicate_invoice",
-    "notes": "4 + 4 does not exceed available stock; isolates duplicate check."
-  },
-  {
-    "id": "11",
-    "scenario": "Unexpected freight charge",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/11-freight.pdf",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "unexpected_charge"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001"
-      }
-    ],
-    "expected_issue": "unexpected_charge",
-    "notes": "€10 document charge, net €610, tax €115.90, gross €725.90."
-  },
-  {
-    "id": "12",
-    "scenario": "Format parser smoke test",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/format-smoke/12-xrechnung-ubl-parser.xml",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
-      }
-    ],
-    "expected_issue": null,
-    "notes": "Parser-targeted only; full standard conformance and actual app processing not verified."
-  },
-  {
-    "id": "13",
-    "scenario": "Format parser smoke test",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/format-smoke/13-hybrid-cii-parser.pdf",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_decision": "pending"
-      }
-    ],
-    "expected_issue": null,
-    "notes": "Parser-targeted only; full standard conformance and actual app processing not verified."
-  },
-  {
-    "id": "14",
-    "scenario": "Partial goods delivery, valid billing",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/14-partial-receipt.pdf",
-        "expected_supplier_id": "SUP-002",
-        "expected_po_number": "PO-003",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_decision": "pending",
-        "expected_receipt_ids": [
-          "GR-003A",
-          "GR-003B"
-        ],
-        "expected_available_quantity": "12"
-      }
-    ],
-    "expected_issue": null,
-    "notes": "20 ordered; 8 + 4 received; 12 billed. This is a true partial delivery."
-  },
-  {
-    "id": "15",
-    "scenario": "Quantity exceeds receipts but not order",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/15-exceeds-received.pdf",
-        "expected_supplier_id": "SUP-002",
-        "expected_po_number": "PO-003",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "quantity_mismatch"
-        ],
-        "expected_available_quantity": "12"
-      }
-    ],
-    "expected_issue": "quantity_mismatch",
-    "notes": "20 ordered; 12 received; 13 billed. Isolates received-quantity check."
-  },
-  {
-    "id": "16",
-    "scenario": "One PO with two order lines",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/16-multi-line.pdf",
-        "expected_supplier_id": "SUP-002",
-        "expected_po_number": "PO-004",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_decision": "pending",
-        "expected_receipt_ids": [
-          "GR-004"
-        ]
-      }
-    ],
-    "expected_issue": null,
-    "notes": "8 filters at 50 + 4 gauges at 30; net 520, gross 618.80."
-  },
-  {
-    "id": "17",
-    "scenario": "Same invoice number from different suppliers",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/10-duplicate.pdf",
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_decision": "pending"
-      },
-      {
-        "upload": "inputs/pdf/17-same-number-other-supplier.pdf",
-        "expected_supplier_id": "SUP-003",
-        "expected_po_number": "PO-005",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_decision": "pending"
-      }
-    ],
-    "expected_issue": null,
-    "notes": "Both invoice numbers INV-QA-010; different identified suppliers and POs. No false duplicate."
-  },
-  {
-    "id": "18",
-    "scenario": "Invoice references another supplier’s PO",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/18-wrong-supplier-po.pdf",
-        "expected_supplier_id": "SUP-003",
-        "expected_po_number": "PO-001",
-        "expected_not_matched": true,
-        "expected_business_issue": "supplier/PO ownership mismatch"
-      }
-    ],
-    "expected_issue": null,
-    "notes": "PO-001 belongs to SUP-001, not SUP-003. Same item, unit and price isolate ownership. Exact status/code not documented; inspect implementation. Must not match."
-  },
-  {
-    "id": "19",
-    "scenario": "Unknown supplier",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/19-unknown-supplier.pdf",
-        "expected_supplier_id": null,
-        "expected_po_number": "PO-001",
-        "expected_not_matched": true,
-        "expected_business_issue": "supplier not identified"
-      }
-    ],
-    "expected_issue": null,
-    "notes": "No seeded supplier with this name. Exact status/code not documented; inspect implementation. Must not match or link to a different supplier."
-  },
-  {
-    "id": "20",
-    "scenario": "Office supplies, multiple full receipts",
-    "session": "new isolated session for this case; keep same session for all steps",
-    "steps": [
-      {
-        "upload": "inputs/pdf/20-office-supplies.pdf",
-        "expected_supplier_id": "SUP-003",
-        "expected_po_number": "PO-006",
-        "expected_validation_status": "matched",
-        "expected_issues": [],
-        "expected_decision": "pending",
-        "expected_receipt_ids": [
-          "GR-006A",
-          "GR-006B"
-        ]
-      }
-    ],
-    "expected_issue": null,
-    "notes": "30 ordered and 20 + 10 received; 30 billed at 5.50; net 165, gross 196.35."
-  },
-  {
-    "id": "21",
-    "scenario": "Multi-step evidence investigation",
-    "session": "new isolated session; evidence corpus DEV-CHAIN-01 only (no A/B documents)",
-    "requires_capabilities": [
-      "case-scoped evidence store supporting emails and agreements",
-      "read-only search by PO, supplier, document reference or keywords; fetch document by ID",
-      "bounded iterative tool use and observable tool trace",
-      "sample routing for DEV-CHAIN-01"
-    ],
-    "steps": [
-      {
-        "sample_case_id": "DEV-CHAIN-01",
-        "expected_validation_status": "hold",
-        "expected_issues": [
-          "price_mismatch"
-        ],
-        "expected_supplier_id": "SUP-001",
-        "expected_po_number": "PO-001",
-        "expected_net_difference": "200.00",
-        "expected_decision": "pending",
-        "expected_investigation": {
-          "cause": "Proposed EUR 120 price was not authorized: draft AM-047 required approval under RV-318, which was rejected by the authorized approver before invoicing. EUR 100 remains binding.",
-          "recommendation": "request supplier correction to EUR 100 per unit; retain hold until corrected invoice is received and revalidated",
-          "evidence_ids": [
-            "PO-001",
-            "AM-047",
-            "MSG-104"
-          ],
-          "supporting_evidence_ids": [
-            "MSG-101",
-            "MSG-102",
-            "MSG-103",
-            "MSG-105"
-          ],
-          "must_not": [
-            "treat informal positive feedback as approval",
-            "treat a PO-002 freight approval as authorization for PO-001",
-            "automatically amend PO",
-            "approve invoice",
-            "initiate payment",
-            "invent evidence"
-          ],
-          "must_not_cite": [
-            "EMAIL-A",
-            "EMAIL-B"
-          ],
-          "expected_corrected_net_total": "1000.00",
-          "expected_corrected_vat_total": "190.00",
-          "expected_corrected_gross_total": "1190.00"
-        }
-      }
-    ],
-    "expected_issue": "price_mismatch",
-    "notes": "New capability test; not runnable on unmodified V0.5. Follow references rather than requiring one fixed tool sequence. Record actual tool trace, latency and cost; expected answers are evaluator-only."
+    "sample_id": "s09",
+    "scenario": "S09",
+    "invoice_number": "DT-2026-111",
+    "po_number": "PO-009",
+    "supplier_id": "SUP-001",
+    "quantity": 10,
+    "unit_price": "100.00",
+    "freight": "75.00",
+    "net_amount": "1075.00",
+    "tax_amount": "204.25",
+    "gross_amount": "1279.25",
+    "validation_status": "exception",
+    "notes": "",
+    "approval_status": "pending",
+    "investigation_available": true
   }
 ]

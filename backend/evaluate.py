@@ -154,8 +154,9 @@ def evaluate(root, *, compare_single=False, selected_cases=None):
     targets = json.loads((root / "expected/normalized.json").read_bytes())
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
+    legacy_seed = root / "seed/procurement-v0.6.json"
     with Session(engine) as db, db.begin():
-        seed(db, root / "seed/procurement.json")
+        seed(db, legacy_seed if legacy_seed.is_file() else root / "seed/procurement.json")
     cache = {}
     for case in cases:
         key = case["id"]

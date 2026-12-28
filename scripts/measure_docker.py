@@ -15,7 +15,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = ROOT / "evals/datasets/development/inputs/partial.xml"
+SAMPLE = ROOT / "evals/legacy-v0.6/inputs/partial.xml"
 
 
 def memory_mib(value):

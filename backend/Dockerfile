@@ -7,9 +7,10 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/src ./src
 RUN uv sync --frozen --no-dev --no-editable
 COPY backend/migrations ./migrations
-COPY backend/alembic.ini .
+COPY backend/migrations_v1 ./migrations_v1
+COPY backend/alembic.ini backend/alembic-v1.ini ./
 RUN mkdir -p /app/samples
-COPY evals/datasets/development/inputs/invoice.pdf /app/samples/invoice.pdf
-COPY evals/datasets/development/inputs/DEV-PRICE-A.json evals/datasets/development/inputs/DEV-PRICE-B.json evals/datasets/development/inputs/DEV-CHAIN-01.json /app/samples/
+COPY evals/legacy-v0.6/inputs/invoice.pdf /app/samples/invoice.pdf
+COPY evals/legacy-v0.6/inputs/DEV-PRICE-A.json evals/legacy-v0.6/inputs/DEV-PRICE-B.json evals/legacy-v0.6/inputs/DEV-CHAIN-01.json /app/samples/
 USER 10001
 CMD ["python", "-m", "invoice_investigator.serve"]

@@ -17,7 +17,7 @@ from invoice_investigator.jobs import intake
 
 from .helpers import BASE, REGISTER
 
-DATASET = Path(__file__).parents[3] / "evals/datasets/development"
+DATASET = Path(__file__).parents[3] / "evals/legacy-v0.6"
 EXPECTED = DATASET / "expected"
 CASES = json.loads((EXPECTED / "cases.json").read_text(encoding="utf-8"))
 FIELDS = json.loads((EXPECTED / "normalized.json").read_text(encoding="utf-8"))
@@ -67,7 +67,7 @@ def test_development_case(client, monkeypatch, case):
     # Keep every step in the same session so prior bills and duplicate checks apply.
     monkeypatch.setenv("SAMPLE_DIR", str(DATASET / "inputs"))
     with Session(engine()) as db, db.begin():
-        seed(db, DATASET / "seed/procurement.json")
+        seed(db, DATASET / "seed/procurement-v0.6.json")
     for step in case["steps"]:
         invoice = submit_step(client, step, monkeypatch)
         match = invoice["matching"]

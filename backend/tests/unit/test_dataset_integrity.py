@@ -10,7 +10,7 @@ from pypdf import PdfReader
 
 from invoice_investigator.samples import SAMPLES
 
-ROOT = Path(__file__).parents[3] / "evals/datasets/development"
+ROOT = Path(__file__).parents[3] / "evals/legacy-v0.6"
 
 
 def read_json(name):
@@ -67,7 +67,7 @@ def test_pdf_facts(filename):
 
 def test_price_evidence():
     # The same PDF has different allowed evidence depending on how it was submitted.
-    seed = read_json("seed/procurement.json")
+    seed = read_json("seed/procurement-v0.6.json")
     suppliers = {order["number"]: order["supplier_id"] for order in seed["purchase_orders"]}
     for case in CASES:
         for step in case["steps"]:

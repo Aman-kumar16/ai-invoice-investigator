@@ -11,6 +11,8 @@ $env:API_PORT = '18173'
 $env:WEB_PORT = '18174'
 $env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString('N')
 New-Item -ItemType Directory -Force .tools | Out-Null
+docker compose -p invoice-capacity run --rm --build db-tools alembic upgrade head
+docker compose -p invoice-capacity run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /legacy-fixtures/procurement-v0.6.json'
 docker compose -p invoice-capacity -f compose.yaml -f compose.demo.yaml up --build -d --wait
 python scripts/measure_docker.py --project invoice-capacity --api http://127.0.0.1:18174 --output .tools/capacity-xml.json
 ```
@@ -48,6 +50,8 @@ Idle figures use the first run's five samples. The initial runs bypassed Nginx, 
 The benchmark-only Compose override runs the API and worker in one container with a **shared** 0.10 vCPU and 512 MiB limit. PostgreSQL and Nginx remain separate. Use the same loopback ports and generated database password as above, with a different Compose project:
 
 ```powershell
+docker compose -p invoice-shared-capacity run --rm --build db-tools alembic upgrade head
+docker compose -p invoice-shared-capacity run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /legacy-fixtures/procurement-v0.6.json'
 docker compose -p invoice-shared-capacity -f compose.yaml -f compose.demo.yaml -f scripts/compose.capacity.yaml up --build -d --wait --wait-timeout 240
 python scripts/measure_docker.py --project invoice-shared-capacity --shared-backend --api http://127.0.0.1:18174 --output .tools/capacity-shared.json
 python scripts/check_docker_recovery.py --api http://127.0.0.1:18173 --output .tools/capacity-shared-recovery.json
@@ -74,7 +78,7 @@ This is a manual deployment after GitHub Actions passes. Keep automatic deploys 
 
 ### Configure the services
 
-1. Create a Supabase PostgreSQL project in a region close to Render. Copy its session-pooler URI for the long-running backend. Set `DATABASE_URL` in Render to the SQLAlchemy form `postgresql+psycopg://...` and add `sslmode=require`. Keep the database password only in the Supabase and Render secret fields. Migrations run once before either backend process starts; the checked-in migrations create the synthetic supplier and procurement records.
+1. Create a Supabase PostgreSQL project in a region close to Render. Copy its session-pooler URI for the long-running backend. Set `DATABASE_URL` in Render to the SQLAlchemy form `postgresql+psycopg://...` and add `sslmode=require`. Keep the database password only in secret fields. The Version 0.6 backend checks its migration revision at startup.
 2. Create a Render Docker web service from the repository root, using `backend/Dockerfile`, and set the health-check path to `/health`. The image contains only the sample PDF and its three investigation evidence files. It starts the API and worker together, listens on Render's `PORT`, and exits if either child process exits so Render can restart the service.
 3. Set backend environment variables in Render: `DATABASE_URL`, `GEMINI_API_KEY`, `SECURE_COOKIES=true`, `SESSION_COOKIE_SAMESITE=none`, and `CORS_ALLOWED_ORIGINS` to the exact static-site origin (no trailing slash). Set `GEMINI_MODEL`, `GEMINI_DAILY_REQUEST_LIMIT=200`, and `GEMINI_MINUTE_REQUEST_LIMIT=12` if their defaults should be explicit. The Docker image sets `SAMPLE_DIR=/app/samples`.
 4. Create a Render static site with root directory `frontend`, build command `npm ci && npm run build`, and publish directory `dist`. Set the public build variable `VITE_API_BASE_URL` to the backend URL with no trailing slash. The browser sends the anonymous session cookie to the API with credentialed requests. In the static site's Headers settings, restore the local security headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Content-Security-Policy: default-src 'self'; connect-src 'self' <backend-origin>; frame-ancestors 'none'; object-src 'none'; base-uri 'self'`.
@@ -82,7 +86,7 @@ This is a manual deployment after GitHub Actions passes. Keep automatic deploys 
 
 ### Release, smoke test and rollback
 
-1. Wait for the backend and frontend CI jobs to pass. CI runs backend tests against PostgreSQL and builds the backend Docker image. In Render, manually deploy the same commit to both services.
+1. Wait for the backend and frontend continuous integration (CI) jobs to pass. CI runs backend tests against PostgreSQL and builds the backend Docker image. Run `alembic upgrade head` as a separate pre-deployment step with that image and the Version 0.6 database credentials, then manually deploy the same commit to both services.
 2. Check the backend `/health` endpoint. In a clean browser session, upload a small synthetic XML invoice and confirm it reaches `completed`. Upload the sample invoice, run an investigation, and confirm the evidence is present. Verify a second browser profile cannot see the first profile's invoices. Check the session cookie is `HttpOnly`, `Secure`, and has the configured `SameSite` value.
 3. Check the service logs for startup, migration, worker, and database errors. Confirm no credentials or uploaded document content appear in logs. The app keeps uploads in PostgreSQL and expires anonymous session data after two hours.
 4. For recovery, submit a synthetic XML invoice and restart the Render backend from its dashboard while its job is active. Verify the same job completes after the worker lease expires; do not resubmit it. Record the deployment commit, migration revision, and result. This can take several minutes.

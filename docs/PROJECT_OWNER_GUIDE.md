@@ -9,7 +9,7 @@ This is the short route to understanding the product before reading the code.
 | 1 | [Product requirements](Project-03-PRD-v0.2.docx) | What problem and MVP scope we agreed on. | This is the original product intent. Check the README for what is implemented now. |
 | 2 | [README](../README.md) | What a visitor can do, supported files, and local run instructions. | This is the current user-facing behavior and its boundaries. |
 | 3 | [Architecture](Project-03-Architecture-v0.3.docx) | How the browser, API, worker, Gemini and PostgreSQL fit together. | Read it as the design baseline; the code walkthrough shows the actual paths. |
-| 4 | [Dataset guide](../evals/datasets/development/README.md) | What each fixture and answer file is for. | The app gets inputs only. Expected answers stay in the evaluator. |
+| 4 | [Version 0.6 dataset guide](../evals/legacy-v0.6/README.md) | What each fixture and answer file is for. | The app gets inputs only. Expected answers stay in the evaluator. |
 | 5 | [Development results](DEVELOPMENT_RESULTS.md) | What happened on the known synthetic cases. | This is not an accuracy claim for unseen supplier invoices. |
 | 6 | [Engineering log](ENGINEERING_LOG.md) | Why we made the main tradeoffs and what remains limited. | Revisit the stated conditions before changing a settled rule. |
 | 7 | [Deployment guide](DEPLOYMENT.md) | How the Render and Supabase demo is configured and checked. | The free services can sleep or pause; a restart recovery check is still manual. |

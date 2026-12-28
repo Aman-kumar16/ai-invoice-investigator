@@ -1,6 +1,6 @@
 # Code walkthrough
 
-Start with one invoice. Upload `evals/datasets/development/inputs/over.xml` for a deterministic quantity hold, or use sample A to see an email-backed price investigation. The sample and investigation consume Gemini quota.
+Start with one invoice. Upload `evals/legacy-v0.6/inputs/over.xml` for a deterministic quantity hold, or use sample A to see an email-backed price investigation. The sample and investigation consume Gemini quota.
 
 ## Follow an invoice
 
@@ -31,7 +31,7 @@ Backend paths below start in `backend/src/invoice_investigator/`. Frontend paths
 | Which job runs next or when it can retry | `jobs/intake.py` and `jobs/investigation.py` |
 | Shared Gemini budget or provider settings | `infrastructure/gemini_budget.py` and `infrastructure/gemini.py` |
 | Database schema or migrations | `db/models.py` and `backend/migrations/versions/` |
-| Sample invoices and expected outcomes | [Development dataset](../evals/datasets/development/README.md) |
+| Sample invoices and expected outcomes | [Version 0.6 dataset](../evals/legacy-v0.6/README.md) |
 
 For the reason behind these boundaries, see the [engineering log](ENGINEERING_LOG.md).
 
