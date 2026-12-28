@@ -8,10 +8,10 @@ import time
 
 
 def run() -> int:
-    # Migrate once before either process accepts or claims work.
-    migration = subprocess.run(["alembic", "upgrade", "head"], check=False)
-    if migration.returncode:
-        return migration.returncode
+    # Require the explicit database setup before either process starts.
+    schema = subprocess.run(["alembic", "current", "--check-heads"], check=False)
+    if schema.returncode:
+        return schema.returncode
 
     processes = [
         subprocess.Popen([sys.executable, "-m", "invoice_investigator.worker"]),

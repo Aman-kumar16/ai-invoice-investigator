@@ -40,6 +40,8 @@ jobs:
         run: docker build -f backend/Dockerfile -t invoice-investigator-backend:ci .
       - name: Start combined backend image against PostgreSQL
         run: |
+          docker run --rm --network host -e DATABASE_URL="$TEST_DATABASE_URL" \
+            invoice-investigator-backend:ci alembic upgrade head
           docker run -d --name invoice-backend-ci --network host \
             -e DATABASE_URL="$TEST_DATABASE_URL" -e PORT=18000 \
             invoice-investigator-backend:ci

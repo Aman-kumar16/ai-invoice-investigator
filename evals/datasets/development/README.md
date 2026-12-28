@@ -4,14 +4,15 @@ This directory is the canonical test dataset for the local MVP. It contains the 
 
 | File | Purpose |
 | --- | --- |
-| seed/procurement.json | Shared suppliers, purchase orders, lines and receipts. Amounts are decimal strings. |
+| seed/procurement-v0.6.json | Shared suppliers, purchase orders, lines and receipts for the legacy evaluation. |
+| seed/procurement.json | V1 suppliers, purchase orders, lines, receipts and emails. See [seed instructions](seed/README.md). |
 | inputs/pdf and inputs/invoice.pdf | Text invoices. Several cases reuse the shared invoice with different evidence. |
 | inputs/DEV-PRICE-*.json and inputs/DEV-CHAIN-01.json | Linked emails and agreements with references to existing orders. |
 | inputs/format-smoke | Structured invoice parser checks. |
 | expected/normalized.json | Expected extraction by filename. |
 | expected/cases.json | Expected steps, holds, evidence and actions. Each scenario starts a fresh session. |
 
-The five small XML fixtures directly under inputs support existing regression tests and manual demos. They are separate from the scored cases. The original archive is a backup. The tests seed procurement from the JSON file above and apply application migrations.
+The five small XML fixtures directly under inputs support existing regression tests and manual demos. They are separate from the scored cases. The original archive is a backup. The evaluation tests apply the legacy application migrations and load the V0.6 procurement fixture.
 
 For a new scenario, add the source invoice, record its normalized fields once and reference the input in the case steps. Keep related uploads in the same case for billing history. Use the same filename for reused inputs. Add procurement records only when the scenario needs them. Use a fresh disposable database when changing existing records. Keep future unseen evaluation cases separate from this development suite.
 

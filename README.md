@@ -15,13 +15,15 @@ The original scope and design are in the [Product Requirements Document](docs/Pr
 
 ## Run locally
 
+The V1 redesign is at the [database and seed milestone](docs/DATABASE_SCHEMA.md#run-the-v1-database-locally). Run the V0.6 application in a separate Compose project with its own PostgreSQL database.
+
 Install Docker Desktop with Linux containers. In the repository root, copy `.env.example` to `.env` only if you do not already have one.
 
 - Set `POSTGRES_PASSWORD` to a new random alphanumeric value before first startup. Keep it unchanged for the existing database volume.
 - Set `GEMINI_API_KEY` to enable text PDF extraction, including the sample PDF. Leave it empty for XML-only development.
 - Use only synthetic, non-sensitive documents. Plain PDF text goes to Gemini. XML extraction stays local. The investigation notice identifies whether a check stays local or sends selected invoice facts and retrieved evidence to Gemini. Never commit the environment file.
 
-Run `docker compose up --build -d --wait`. Open [the invoice register](http://localhost:5173) or [the API reference](http://localhost:8000/docs). Run `docker compose down` to stop without deleting the database volume. After changing the model or key, run `docker compose up -d worker`.
+Run `docker compose -p investigator-v06-local run --rm --build db-tools alembic upgrade head` to prepare the V0.6 database, then `docker compose -p investigator-v06-local up --build -d --wait`. Open [the invoice register](http://localhost:5173) or [the API reference](http://localhost:8000/docs). Use the same project name with `down` to stop and retain the volume. After changing the model or key, use `up -d worker` with that project name.
 
 The worker shares a Gemini budget across sessions and replicas using PostgreSQL. The defaults are 200 requests per UTC day and 12 in any rolling minute. Set `GEMINI_DAILY_REQUEST_LIMIT` and `GEMINI_MINUTE_REQUEST_LIMIT` in the worker environment to adjust them. Each provider attempt, including a retry, counts. A minute limit before the first provider request puts the job back in the queue until a slot is eligible. The worker gives waiting sessions turns and local-only work continues. The daily limit and a limit reached partway through an investigation surface a message. The standalone development evaluator has its own request cap.
 
@@ -30,10 +32,12 @@ The worker shares a Gemini budget across sessions and replicas using PostgreSQL.
 Use a dedicated Compose project for the synthetic records. With the local environment file configured as above, run the following command at the repository root.
 
 ```sh
+docker compose -p investigator-mvp run --rm --build db-tools alembic upgrade head
+docker compose -p investigator-mvp run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /fixtures/procurement-v0.6.json'
 docker compose -p investigator-mvp -f compose.yaml -f compose.demo.yaml up --build -d --wait
 ```
 
-This builds the static React app, serves it through Nginx, and checks the procurement records after database migrations. The API reads the shared fixture file at startup. Existing records must match it exactly. To review a change to an existing seed row, use a fresh disposable project and database. The historical migrations already supply the original supplier and orders. Keep those identifiers and values compatible.
+The first two commands explicitly apply the historical migrations and import the V0.6 procurement fixture. The importer requires existing procurement rows to match the fixture. The last command builds and starts the release stack.
 
 The [development dataset](evals/datasets/development/README.md) contains the invoices, procurement records and answer files. Use the same Compose files and project name with `stop` to pause the demo. Run the backend tests for the offline replay. See the [evaluation report](docs/DEVELOPMENT_RESULTS.md) for the separately budgeted live run.
 

@@ -67,7 +67,7 @@ def test_development_case(client, monkeypatch, case):
     # Keep every step in the same session so prior bills and duplicate checks apply.
     monkeypatch.setenv("SAMPLE_DIR", str(DATASET / "inputs"))
     with Session(engine()) as db, db.begin():
-        seed(db, DATASET / "seed/procurement.json")
+        seed(db, DATASET / "seed/procurement-v0.6.json")
     for step in case["steps"]:
         invoice = submit_step(client, step, monkeypatch)
         match = invoice["matching"]
