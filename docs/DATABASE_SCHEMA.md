@@ -13,7 +13,7 @@ Investigation(id, invoice_id, status, findings, evidence, recommendation, resolu
 AuditEvent(id, invoice_id, event_type, details, created_at)
 Email(id, thread_id, supplier_id, purchase_order_id, sender, recipient, subject, body, sent_at)
 Session(id, created_at, expires_at, last_served_at)
-ProcessingJob(invoice_id, status, attempts, available_at, error)
+ProcessingJob(invoice_id, job_type, status, attempts, available_at, error)
 GeminiUsage(id, day, daily_count, recent_requests)
 ```
 
@@ -51,9 +51,12 @@ Use Python string enums and database enum or CHECK constraints for the following
 | Invoice.validation_status | pending, matched, exception |
 | Invoice.approval_status | pending, approved, rejected |
 | Investigation.status | pending, completed, resolved |
+| ProcessingJob.job_type | invoice_processing, investigation |
 | ProcessingJob.status | queued, processing, completed, failed |
 
-Retain existing job and usage semantics; audit event types and JSON contracts remain to be defined.
+The job type is required and defaults to `invoice_processing` for extraction and validation. When an investigation is requested, the workflow reuses the same row for `investigation`, which performs AI evidence retrieval and investigation. Exact requeue and retry behavior is pending workflow design.
+
+Audit event types and exact JSON contracts remain to be defined.
 
 ## Seed and reset notes
 - Load suppliers, purchase_orders, purchase_order_lines, goods_receipts, emails in that order. Stable internal seed IDs; valid references. Fresh business references are allowed; new PDFs must agree with the new seed.

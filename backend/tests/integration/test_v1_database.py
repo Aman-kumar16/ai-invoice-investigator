@@ -22,12 +22,13 @@ from invoice_investigator.db.v1.models import (
     GeminiUsage,
     GoodsReceipt,
     Invoice,
+    ProcessingJob,
     PurchaseOrder,
     PurchaseOrderLine,
     Supplier,
 )
 from invoice_investigator.db.v1.seed import TABLES, seed
-from invoice_investigator.db.v1.states import PurchaseOrderStatus
+from invoice_investigator.db.v1.states import JobType, PurchaseOrderStatus
 
 BACKEND = Path(__file__).parents[2]
 FIXTURE = BACKEND.parent / "evals/datasets/development/seed/procurement.json"
@@ -135,6 +136,36 @@ def test_additional_charges_upgrade_and_decimal_amount(database):
         """)
         )
         assert amount == Decimal("75.00000001")
+
+
+def test_processing_job_type_upgrade_and_reuse(database):
+    # Assign existing jobs the intake type and reuse an invoice's job for investigation.
+    engine, _ = database
+    with engine.begin() as db:
+        config = Config(str(BACKEND / "alembic-v1.ini"))
+        config.attributes["connection"] = db
+        command.downgrade(config, "v1_0002")
+        prepare_invoices(db)
+        db.execute(text("UPDATE processing_jobs SET attempts = 2 WHERE invoice_id = 'inv1'"))
+        command.upgrade(config, "head")
+
+        job = select(ProcessingJob.job_type, ProcessingJob.attempts).where(
+            ProcessingJob.invoice_id == "inv1"
+        )
+        job_type, attempts = db.execute(job).one()
+        assert job_type is JobType.INVOICE_PROCESSING
+        assert attempts == 2
+        with pytest.raises(IntegrityError) as error, db.begin_nested():
+            db.execute(
+                text("""
+                INSERT INTO processing_jobs (invoice_id, job_type) VALUES ('inv1', 'investigation')
+            """)
+            )
+        assert error.value.orig.diag.constraint_name == "processing_jobs_pkey"
+        db.execute(
+            text("UPDATE processing_jobs SET job_type = 'investigation' WHERE invoice_id = 'inv1'")
+        )
+        assert db.execute(job).one()[0] is JobType.INVESTIGATION
 
 
 @pytest.mark.parametrize(
@@ -306,6 +337,10 @@ def test_seed_refuses_conflicts_and_rolls_back(database, tmp_path, problem):
         (
             "UPDATE processing_jobs SET status = 'wrong' WHERE invoice_id = 'inv1'",
             "ck_processing_jobs_status",
+        ),
+        (
+            "UPDATE processing_jobs SET job_type = 'wrong' WHERE invoice_id = 'inv1'",
+            "ck_processing_jobs_job_type",
         ),
         (
             "UPDATE purchase_orders SET po_number = 'PO-002' WHERE id = 'po-001'",

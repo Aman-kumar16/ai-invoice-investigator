@@ -23,6 +23,11 @@ class InvestigationStatus(StrEnum):
     RESOLVED = "resolved"
 
 
+class JobType(StrEnum):
+    INVOICE_PROCESSING = "invoice_processing"
+    INVESTIGATION = "investigation"
+
+
 class JobStatus(StrEnum):
     QUEUED = "queued"
     PROCESSING = "processing"

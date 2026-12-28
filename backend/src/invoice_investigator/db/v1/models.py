@@ -26,6 +26,7 @@ from .states import (
     ApprovalStatus,
     InvestigationStatus,
     JobStatus,
+    JobType,
     PurchaseOrderStatus,
     ValidationStatus,
 )
@@ -248,6 +249,10 @@ class ProcessingJob(Base):
 
     invoice_id: Mapped[str] = mapped_column(
         ForeignKey("invoices.id", ondelete="CASCADE"), primary_key=True
+    )
+    job_type: Mapped[JobType] = mapped_column(
+        state_type(JobType, "ck_processing_jobs_job_type"),
+        server_default=JobType.INVOICE_PROCESSING,
     )
     status: Mapped[JobStatus] = mapped_column(
         state_type(JobStatus, "ck_processing_jobs_status"), server_default=JobStatus.QUEUED
