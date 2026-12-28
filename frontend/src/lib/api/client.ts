@@ -1,14 +1,23 @@
-const apiOrigin = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
-const root = `${apiOrigin}/api/v1`;
+const root = "/api/v1";
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function responseFor(path: string, init?: RequestInit) {
   let response: Response;
   try {
+    const timeout = AbortSignal.timeout(30000);
     response = await fetch(root + path, {
       cache: "no-store",
-      credentials: "include",
+      credentials: "same-origin",
       ...init,
-      signal: AbortSignal.timeout(30000),
+      signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   } catch {
     throw new Error(
@@ -17,13 +26,26 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(
+    throw new ApiError(
       typeof body?.detail === "string"
         ? body.detail
         : "The invoice service is unavailable. Try again shortly.",
+      response.status,
     );
   }
+  return response;
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await responseFor(path, init);
   if (!response.headers.get("content-type")?.includes("application/json"))
     throw new Error("The invoice service did not return invoice data.");
   return response.json();
+}
+
+export async function requestPdf(path: string, signal: AbortSignal) {
+  const response = await responseFor(path, { signal });
+  if (response.headers.get("content-type")?.split(";")[0] !== "application/pdf")
+    throw new Error("The invoice service did not return a PDF.");
+  return response.blob();
 }
