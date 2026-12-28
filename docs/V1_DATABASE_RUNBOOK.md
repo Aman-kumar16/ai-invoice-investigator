@@ -27,10 +27,10 @@ docker compose -p investigator-v1-scenarios exec -T db psql -X -U investigator -
 After migrating and seeding the V1 database, start the V1 application on a local port.
 
 ```sh
-docker compose -p investigator-v1-scenarios up -d --build v1-api v1-worker
+docker compose -p investigator-v1-scenarios up -d --build v1-api v1-worker frontend
 ```
 
-Open `http://127.0.0.1:8001/docs` for procurement, invoices, investigation and decision routes. Keep the same session cookie across submission, investigation and review. For example, `GET /api/v1/goods-receipts?purchase_order_id=po-010` lists receipts across both lines on that order; omit the filter for all receipts. Procurement reads create no demo session.
+Open `http://127.0.0.1:5173` for the frontend or `http://127.0.0.1:8001/docs` for procurement, invoices, investigation and decision routes. Keep the same session cookie across submission, investigation and review. For example, `GET /api/v1/goods-receipts?purchase_order_id=po-010` lists receipts across both lines on that order. Omit the filter for all receipts. Procurement reads create no demo session.
 
 Invoice preview, document access, and processing use the private bucket specified by `INVOICE_STORAGE_BUCKET` at `SUPABASE_URL`. Place the predefined PDFs at the object keys in `evals/datasets/development/sample_catalogue.json` and supply the server-side `SUPABASE_SERVICE_ROLE_KEY`. The worker also needs `GEMINI_API_KEY`. Keep both credentials in the local environment. The model and request caps are configurable through `GEMINI_MODEL`, `GEMINI_DAILY_REQUEST_LIMIT`, and `GEMINI_MINUTE_REQUEST_LIMIT`.
 

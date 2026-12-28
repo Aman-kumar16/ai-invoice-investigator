@@ -1,110 +1,37 @@
 # AI Invoice Investigator
 
-A buyer-side demo for German business-to-business invoices. Version 0.6 covers six invoice exceptions, with investigation, human decisions, corrections, revalidation and a session audit history.
-
-## Start here
-
-1. Read the [project owner guide](docs/PROJECT_OWNER_GUIDE.md) for the short product, sample and reading-order overview.
-2. Follow [Run locally](#run-locally), then [try the workflow](#try-the-workflow) with a synthetic invoice.
-3. Read the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from the browser through the API, worker and database.
-4. Read the [engineering log](docs/ENGINEERING_LOG.md) for choices, challenges and conditions that could make us revisit a decision.
-5. Open the [evaluation results](docs/DEVELOPMENT_RESULTS.md) for measured Gemini outcomes and limits. The [evaluation strategy](docs/EVALUATION.md) explains scoring and known gaps.
-6. Use the [deployment guide](docs/DEPLOYMENT.md) to understand the live setup, checks and rollback.
-
-The [V1 product requirements](docs/PRD.md), [technical specification](docs/SPEC.md) and [architecture](docs/ARCHITECTURE.md) describe the current backend. Use the [V1 runbook](docs/V1_DATABASE_RUNBOOK.md) to start it locally. The frontend still uses the Version 0.6 workflow.
+A buyer-side Accounts Payable demo for German business-to-business invoices. Version 1 (V1) supports nine synthetic scenarios across 11 sample Portable Document Format (PDF) files. Reviewers submit a sample, compare it with procurement records, investigate eligible discrepancies, and record a human decision.
 
 ## Run locally
 
-The [V1 scenario package](evals/README.md) includes the new samples and seed data. See the [V1 database runbook](docs/V1_DATABASE_RUNBOOK.md) for local setup. Run the V0.6 application in a separate Compose project with its own PostgreSQL database.
+Install Docker Desktop with Linux containers. In the repository root, copy `.env.example` to `.env` if you do not already have one.
 
-Install Docker Desktop with Linux containers. In the repository root, copy `.env.example` to `.env` only if you do not already have one.
-
-- Set `POSTGRES_PASSWORD` to a new random alphanumeric value before first startup. Keep it unchanged for the existing database volume.
-- Set `GEMINI_API_KEY` to enable text PDF extraction, including the sample PDF. Leave it empty for XML-only development.
-- Use only synthetic, non-sensitive documents. Plain PDF text goes to Gemini. XML extraction stays local. The investigation notice identifies whether a check stays local or sends selected invoice facts and retrieved evidence to Gemini. Never commit the environment file.
-
-Run `docker compose -p investigator-v06-local run --rm --build db-tools alembic upgrade head` to prepare the V0.6 database, then `docker compose -p investigator-v06-local up --build -d --wait`. Open [the invoice register](http://localhost:5173) or [the API reference](http://localhost:8000/docs). Use the same project name with `down` to stop and retain the volume. After changing the model or key, use `up -d worker` with that project name.
-
-The worker shares a Gemini budget across sessions and replicas using PostgreSQL. The defaults are 200 requests per UTC day and 12 in any rolling minute. Set `GEMINI_DAILY_REQUEST_LIMIT` and `GEMINI_MINUTE_REQUEST_LIMIT` in the worker environment to adjust them. Each provider attempt, including a retry, counts. A minute limit before the first provider request puts the job back in the queue until a slot is eligible. The worker gives waiting sessions turns and local-only work continues. The daily limit and a limit reached partway through an investigation surface a message. The standalone development evaluator has its own request cap.
-
-## Local release with all development cases
-
-Use a dedicated Compose project for the synthetic records. With the local environment file configured as above, run the following command at the repository root.
+- Set `POSTGRES_PASSWORD` to a random alphanumeric value for the local V1 database. Keep it unchanged for that database volume.
+- Set the server-side Supabase Storage configuration and Gemini key. See the [database and storage runbook](docs/V1_DATABASE_RUNBOOK.md#run-the-v1-api-and-invoice-worker-locally).
+- Keep credentials in the local environment and use the provided synthetic samples.
 
 ```sh
-docker compose -p investigator-mvp run --rm --build db-tools alembic upgrade head
-docker compose -p investigator-mvp run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /legacy-fixtures/procurement-v0.6.json'
-docker compose -p investigator-mvp -f compose.yaml -f compose.demo.yaml up --build -d --wait
+docker compose -p investigator-v1-scenarios run --rm --build db-tools alembic -c alembic-v1.ini upgrade head
+docker compose -p investigator-v1-scenarios run --rm db-tools python -m invoice_investigator.db.v1.seed --disposable /fixtures/procurement.json
+docker compose -p investigator-v1-scenarios up --build -d --wait v1-api v1-worker frontend
 ```
 
-The first two commands explicitly apply the historical migrations and import the V0.6 procurement fixture. The importer requires existing procurement rows to match the fixture. The last command builds and starts the release stack.
+Open the [invoice register](http://127.0.0.1:5173) or the [application programming interface (API) reference](http://127.0.0.1:8001/docs). Stop the services with `docker compose -p investigator-v1-scenarios down` to retain the database volume.
 
-The [development dataset](evals/legacy-v0.6/README.md) contains the invoices, procurement records and answer files. Use the same Compose files and project name with `stop` to pause the demo. Run the backend tests for the offline replay. See the [evaluation report](docs/DEVELOPMENT_RESULTS.md) for the separately budgeted live run.
+## Review a sample invoice
 
-## Try the workflow
+1. Select a sample, open its PDF preview, and submit it. Submission queues extraction and deterministic validation.
+2. Compare invoice claims with expected values. Check the original invoice for a duplicate and prior billing for a quantity discrepancy.
+3. For an eligible exception, start an artificial intelligence (AI) investigation. Inspect cited excerpts, limitations, contradictions, and unresolved questions.
+4. Approve an eligible invoice, reject it, or record an escalation. Rejection, escalation, and approval of an exception require a reason. Escalation leaves the invoice pending. Final decisions and processing events appear in the invoice audit history.
+5. Use Purchase Orders, Goods Receipts, and Suppliers to inspect the shared records.
 
-1. Choose a sample or upload a PDF or XML file up to 5 MiB.
-2. Follow the queued, processing and final status in the register.
-3. Review the supplier, invoice lines, totals and warnings. An unknown supplier is a review outcome.
-4. Both PDF cases should be held for the same EUR 200 price difference against PO-001 and GR-001. The two synthetic cases share invoice INV-DEMO-001 for EUR 1,428.00. Choose **Investigate** on each held invoice to compare the two procurement emails and the recommended next steps. Use separate browser sessions for the two samples. In one session the second submission is also a possible duplicate and uses local checks.
-
-The supported subset covers XRechnung 3.0 invoices in Universal Business Language (UBL) and Cross Industry Invoice (CII) syntax, hybrid ZUGFeRD EN 16931 PDFs with a single invoice XML attachment, and text PDFs. Scans, credit notes and full regulatory conformance validation are outside this increment.
-
-## Upload your own synthetic invoice
-
-Use a readable text PDF, supported invoice XML, or supported hybrid PDF up to 5 MiB. A text PDF needs Gemini for extraction. Use only synthetic data. Scanned PDFs without readable text and password-protected PDFs cannot be processed.
-
-The app looks for the invoice number and date, supplier and buyer, purchase order reference, currency, line items and quantities, prices, charges, and tax and totals. Missing or unclear fields can lead to review. Matching uses the suppliers, approved orders, and receipts already in the demo database. A purchase order number alone is insufficient because the order must belong to the identified supplier. An upload does not create supplier or procurement records.
-
-**Demo scenario.** In a fresh session, upload [the unknown-supplier invoice](evals/legacy-v0.6/inputs/pdf/19-unknown-supplier.pdf). It names an unfamiliar supplier but references the seeded order PO-001. Show the extracted invoice and the supplier warning. Explain that a reviewer can see what was billed, but needs to verify the supplier before matching the order. The same fixture is case 19 in the evaluation dataset.
-
-## Three-way matching
-
-Upload the synthetic XML files in `evals/legacy-v0.6/inputs/` in a fresh session. These minimal parser examples do not require a model key.
-
-| File | Expected outcome |
-| --- | --- |
-| partial.xml | Six of ten received units match. Four remain billable. |
-| over.xml | Eleven units exceed the available quantity. |
-| waiting.xml | Order PO-002 has no receipt. |
-| invalid-order.xml | No approved purchase order matches PO-999. |
-| charge.xml | A freight fee of 10 euros requires confirmation. |
-| partial.xml twice | The second upload is a possible duplicate and exceeds the remaining quantity. |
-
-Use a fresh session per scenario. The seeded orders allow no extra fees. A positive charge on a line or document puts the invoice on hold. Missing or invalid order references also create holds. If the supplier cannot be identified, the order check requires review. Different totals alone do not establish that a fee exists.
-
-Duplicate checks compare the supplier and invoice number across orders in one session, ignoring letter case. The reviewer can open the related document and reject a confirmed repeat. Rejected and superseded invoices no longer block a recheck. Corrections can keep the number of the invoice they replace. No fuzzy matching or external billing history is used.
-
-Matching uses one approved order per invoice and explicit order line references. Other matched invoices in this session reserve quantities until rejected or superseded. Approval keeps the reservation. Price differences, excess quantities and missing receipts put the invoice on hold. Uncertain references require review. Matching never approves payment. Earlier V0.1 records retain their original extraction status until resubmitted.
-
-## Evidence investigation
-
-For a possible duplicate, missing or invalid order, or unexpected charge, the investigator uses local records only. This includes mixed holds. The reviewer must verify any other discrepancies. For price and delivery cases without those flags, the investigator uses Gemini.
-
-From a held invoice, choose **Investigate** and expand the sources when the result appears. Sample A links an agreed increase to an unchanged purchase order. Sample B links a rejected increase to a supplier correction. Manually uploaded invoices never inherit the sample emails, even for an identical PDF. Missing or unreliable evidence should trigger human review.
-
-The browser starts a background investigation with `POST /api/v1/invoices/{id}/investigate`. The invoice register and detail responses include its independent status and findings. One investigation per invoice prevents repeated clicks from spending additional quota. An explicit Gemini HTTP 503 can trigger one extra request per investigation, after a one-second pause. The worker repeats only the failed request. A failed or timed-out run stays visible. To start another investigation, submit a fresh invoice. No recommendation approves an invoice, amends records or sends messages.
-
-## Human review
-
-The register shows the latest outcome. Reviewers can add notes, record an escalation with a reason and responsible party, reject with a reason, or approve a match. Approval and rejection are final simulated decisions. Escalations send no messages. An investigation remains advisory and a successful recheck still needs a separate approval.
-
-For a missing receipt on PO-002, Receiving can supply a simulated receipt. For the agreed price in sample A, Procurement can supply a simulated purchase order amendment. These predefined responses apply to the selected invoice only. They leave the shared orders and receipts unchanged. Revalidation uses the current quantity reservations and retains any outstanding discrepancies.
-
-A reviewer can link a corrected upload to an unresolved invoice. The reviewer is responsible for selecting the correct document. Successful extraction supersedes the original even if the correction has its own hold. Failed processing leaves the original open. The audit history covers events recorded since the migration and expires with the anonymous session.
+For sequential invoices, submit and approve the first sample in the same browser session before submitting the second. For the duplicate scenario, submit the same sample twice in one session. Invoice records, documents, and audit history are scoped to the anonymous browser session. Its cookie expires after two hours.
 
 ## Development
 
-See the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from upload through matching and evidence review.
-
-- `backend/` contains FastAPI, SQLAlchemy, migrations, extraction and a database-backed worker. With Python 3.13 and uv, run `uv sync --locked`, `uv run pytest -q`, `uv run ruff check` and `uv run ruff format --check` there.
-- `frontend/` contains React, TypeScript, Vite and Tailwind. With Node 24, run `npm ci`, `npm run dev`, `npm test`, `npm run lint`, `npm run format:check` and `npm run build` there. Regenerate types with `npm run api:types` against the local API after contract changes. Use `npx playwright install chromium` then `npm run test:e2e` for browser tests.
-- `evals/legacy-v0.6/` contains the synthetic development inputs and separate expected outcomes. Only the inputs directory is mounted in the application.
-- `evals/datasets/development/` contains the nine V1 scenarios, their sample catalogue, and shared seed data.
-- `docs/` contains the Word product and architecture baselines, [evaluation strategy](docs/EVALUATION.md) and [engineering log](docs/ENGINEERING_LOG.md).
-
-## Local demo boundaries
-
-The browser stores an anonymous session cookie. Access expires after two hours from session creation. The running worker periodically removes expired sessions and their invoices, documents, lines and jobs. If it is stopped, cleanup resumes when it restarts. This does not control provider retention or copies in database backups.
-
-Local Compose binds to localhost; do not expose the development setup publicly. The live Render demo uses HTTPS, secure cross-origin sessions, a shared Gemini budget and a hosted Supabase PostgreSQL database. The free hosting tiers can sleep or pause; see the [deployment guide](docs/DEPLOYMENT.md) for the current limits and release checks.
+- [Product requirements](docs/PRD.md), [technical specification](docs/SPEC.md) and [architecture](docs/ARCHITECTURE.md) describe V1.
+- [Scenario catalogue and fixtures](evals/README.md) identify the samples, procurement records, and expected results.
+- [Frontend development](frontend/README.md) covers build checks, browser testing, and screenshots.
+- [Database runbook](docs/V1_DATABASE_RUNBOOK.md) covers migrations, worker configuration, and PostgreSQL regression checks.
+- [Version 0.6 release](https://github.com/Aman-kumar16/ai-invoice-investigator/tree/release/v0.6) contains the earlier upload and correction workflow. Its database uses a separate migration history.

@@ -1,6 +1,6 @@
 # Product specification — V1 redesign
 
-Status: V1 design baseline. The database and procurement read APIs are verified.
+Status: V1 workflow and frontend baseline. The application programming interface (API) and browser verification procedures are documented in the runbook and frontend README.
 
 ## Business data
 - Seed shared suppliers, purchase orders, PO lines, goods receipts and email correspondence. Users can inspect these records, including PO lines and receipts. Creating or editing procurement records is outside V1.
@@ -147,7 +147,7 @@ Any blocking discrepancy overrides an approvable discrepancy. A decision and its
 ## Backend acceptance criteria
 - Retain the verified seven procurement endpoints; use approved Python package structure with validation and billing inside invoices and centralized jobs/queue.py. No forced class/repository layers.
 - Implement the seven invoice endpoints and real V1 runtime wiring. Use PostgreSQL integration tests and controlled Gemini/storage responses. Test session isolation, document access, submission atomicity, status transitions, retries, quota deferral, duplicate submissions, partial billing, concurrent billing safety, amount reconciliation, and all applicable deterministic outcomes for the eleven PDFs/nine scenarios. Do not claim live Gemini extraction was tested if substitutes were used.
-- Validate that application restart preserves seed and runtime data without reseeding. Verify adaptive retrieval, model budgets, untrusted evidence, session isolation, investigation retry and stale claims, decision policy, concurrent approval, audit rollback and escalation. Exercise external-provider seams with controlled responses and report live integration verification separately. Frontend functionality is outside this increment.
+- Validate that application restart preserves seed and runtime data without reseeding. Verify adaptive retrieval, model budgets, untrusted evidence, session isolation, investigation retry and stale claims, decision policy, concurrent approval, audit rollback and escalation. Exercise external-provider seams with controlled responses and report live integration verification separately.
 - Report actual test commands/results, failures, and any unresolved implementation decisions before proceeding.
 
 ## Newly deferred enhancements

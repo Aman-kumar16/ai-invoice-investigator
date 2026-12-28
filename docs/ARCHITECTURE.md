@@ -1,6 +1,16 @@
-# V1 backend architecture
+# V1 application architecture
 
 This is the maintained V1 architecture. The original [v0.3 architecture baseline](Project-03-Architecture-v0.3.docx) remains historical.
+
+## Web client
+
+The React client routes the invoice register, sample selection, invoice details, and procurement views within one workbench. Record identifiers and browsing filters appear in the URL so reviewers can reopen a view. Request modules consume the Version 1 (V1) application programming interface (API) through the same-origin proxy. Only the server-issued session cookie establishes access to private invoice data.
+
+The client polls active jobs and refreshes persisted state after a successful command. It uses server-provided eligibility to present review actions and displays any conflict returned at commit time. The server verifies invoice document access before returning the Portable Document Format (PDF) bytes. Preview uses a temporary browser URL that is revoked when the selection or dialog closes.
+
+The goods receipt screen resolves order and supplier labels through the existing procurement reads. It requests lines per purchase order because each receipt identifies a purchase order line and the API has no bulk order-line read. This fits the seeded V1 corpus.
+
+## Backend modules
 
 | Module | Responsibility |
 |---|---|

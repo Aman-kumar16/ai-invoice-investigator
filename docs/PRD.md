@@ -27,4 +27,4 @@ The demo helps a buyer-side Accounts Payable reviewer decide what to do with a s
 
 ## Limits and next increment
 
-V1 supports a single PO per invoice, explicit line references, no currency or unit conversion, and email as the only additional correspondence source. Corrective business updates and revalidation are high-priority V1.1. Continuing an investigation, reversing decisions, external notifications, approval hierarchies, and semantic evidence search are deferred. V1 frontend integration follows backend verification. The [technical specification](SPEC.md) defines interfaces and acceptance criteria.
+V1 supports a single PO per invoice, explicit line references, no currency or unit conversion, and email as the only additional correspondence source. Corrective business updates and revalidation are high-priority V1.1. Continuing an investigation, reversing decisions, external notifications, approval hierarchies, and semantic evidence search are deferred. The [technical specification](SPEC.md) defines interfaces and acceptance criteria.
