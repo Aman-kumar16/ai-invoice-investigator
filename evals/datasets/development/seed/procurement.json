@@ -4,7 +4,7 @@
       "id": "SUP-001",
       "name": "Demo Technik GmbH",
       "vat_id": "DE000000001",
-      "address": null
+      "address": "Musterweg 10, 70565 Stuttgart, Deutschland"
     },
     {
       "id": "SUP-002",
@@ -14,7 +14,7 @@
     },
     {
       "id": "SUP-003",
-      "name": "Demo B\u00fcrobedarf GmbH",
+      "name": "Demo Bürobedarf GmbH",
       "vat_id": "DE000000003",
       "address": "Musterallee 30, 70565 Stuttgart, Deutschland"
     }
@@ -31,7 +31,7 @@
     {
       "id": "po-002",
       "po_number": "PO-002",
-      "supplier_id": "SUP-001",
+      "supplier_id": "SUP-002",
       "currency": "EUR",
       "issued_date": "2026-12-01",
       "status": "approved"
@@ -47,7 +47,7 @@
     {
       "id": "po-004",
       "po_number": "PO-004",
-      "supplier_id": "SUP-002",
+      "supplier_id": "SUP-001",
       "currency": "EUR",
       "issued_date": "2026-12-01",
       "status": "approved"
@@ -55,7 +55,7 @@
     {
       "id": "po-005",
       "po_number": "PO-005",
-      "supplier_id": "SUP-003",
+      "supplier_id": "SUP-002",
       "currency": "EUR",
       "issued_date": "2026-12-01",
       "status": "approved"
@@ -63,7 +63,7 @@
     {
       "id": "po-006",
       "po_number": "PO-006",
-      "supplier_id": "SUP-003",
+      "supplier_id": "SUP-002",
       "currency": "EUR",
       "issued_date": "2026-12-01",
       "status": "approved"
@@ -71,7 +71,7 @@
     {
       "id": "po-007",
       "po_number": "PO-007",
-      "supplier_id": "SUP-001",
+      "supplier_id": "SUP-003",
       "currency": "EUR",
       "issued_date": "2026-12-01",
       "status": "approved"
@@ -79,7 +79,7 @@
     {
       "id": "po-008",
       "po_number": "PO-008",
-      "supplier_id": "SUP-001",
+      "supplier_id": "SUP-003",
       "currency": "EUR",
       "issued_date": "2026-12-01",
       "status": "approved"
@@ -87,7 +87,7 @@
     {
       "id": "po-009",
       "po_number": "PO-009",
-      "supplier_id": "SUP-002",
+      "supplier_id": "SUP-001",
       "currency": "EUR",
       "issued_date": "2026-12-01",
       "status": "approved"
@@ -95,30 +95,6 @@
     {
       "id": "po-010",
       "po_number": "PO-010",
-      "supplier_id": "SUP-002",
-      "currency": "EUR",
-      "issued_date": "2026-12-01",
-      "status": "approved"
-    },
-    {
-      "id": "po-011",
-      "po_number": "PO-011",
-      "supplier_id": "SUP-003",
-      "currency": "EUR",
-      "issued_date": "2026-12-01",
-      "status": "approved"
-    },
-    {
-      "id": "po-012",
-      "po_number": "PO-012",
-      "supplier_id": "SUP-003",
-      "currency": "EUR",
-      "issued_date": "2026-12-01",
-      "status": "approved"
-    },
-    {
-      "id": "po-013",
-      "po_number": "PO-013",
       "supplier_id": "SUP-001",
       "currency": "EUR",
       "issued_date": "2026-12-01",
@@ -139,68 +115,68 @@
       "id": "pol-002",
       "purchase_order_id": "po-002",
       "line_reference": "1",
-      "item_name": "USB-C docking station",
-      "quantity": "10",
-      "unit_price": "100.00",
+      "item_name": "Industrial bearing 6205",
+      "quantity": "100",
+      "unit_price": "20.00",
       "unit_of_measure": "C62"
     },
     {
       "id": "pol-003",
       "purchase_order_id": "po-003",
       "line_reference": "1",
-      "item_name": "Industrial bearing 6205",
-      "quantity": "20",
-      "unit_price": "25.00",
+      "item_name": "Industrial bearing 6305",
+      "quantity": "100",
+      "unit_price": "20.00",
       "unit_of_measure": "C62"
     },
     {
       "id": "pol-004",
       "purchase_order_id": "po-004",
       "line_reference": "1",
-      "item_name": "Hydraulic filter HF-20",
-      "quantity": "8",
-      "unit_price": "50.00",
+      "item_name": "Business laptop 14-inch",
+      "quantity": "20",
+      "unit_price": "800.00",
       "unit_of_measure": "C62"
     },
     {
       "id": "pol-005",
-      "purchase_order_id": "po-004",
-      "line_reference": "2",
-      "item_name": "Pressure gauge PG-10",
-      "quantity": "4",
-      "unit_price": "30.00",
+      "purchase_order_id": "po-005",
+      "line_reference": "1",
+      "item_name": "Steel mounting bracket",
+      "quantity": "100",
+      "unit_price": "20.00",
       "unit_of_measure": "C62"
     },
     {
       "id": "pol-006",
-      "purchase_order_id": "po-005",
+      "purchase_order_id": "po-006",
       "line_reference": "1",
-      "item_name": "USB-C docking station",
-      "quantity": "10",
-      "unit_price": "100.00",
+      "item_name": "Hydraulic filter HF-20",
+      "quantity": "50",
+      "unit_price": "40.00",
       "unit_of_measure": "C62"
     },
     {
       "id": "pol-007",
-      "purchase_order_id": "po-006",
+      "purchase_order_id": "po-007",
       "line_reference": "1",
-      "item_name": "A4 copy paper pack",
+      "item_name": "Ergonomic office chair",
       "quantity": "30",
-      "unit_price": "5.50",
+      "unit_price": "50.00",
       "unit_of_measure": "C62"
     },
     {
       "id": "pol-008",
-      "purchase_order_id": "po-007",
+      "purchase_order_id": "po-008",
       "line_reference": "1",
-      "item_name": "USB-C docking station",
-      "quantity": "10",
-      "unit_price": "100.00",
+      "item_name": "A4 paper carton",
+      "quantity": "20",
+      "unit_price": "25.00",
       "unit_of_measure": "C62"
     },
     {
       "id": "pol-009",
-      "purchase_order_id": "po-008",
+      "purchase_order_id": "po-009",
       "line_reference": "1",
       "item_name": "USB-C docking station",
       "quantity": "10",
@@ -209,302 +185,179 @@
     },
     {
       "id": "pol-010",
-      "purchase_order_id": "po-009",
-      "line_reference": "1",
-      "item_name": "Industrial bearing 6205",
-      "quantity": "20",
-      "unit_price": "25.00",
-      "unit_of_measure": "C62"
-    },
-    {
-      "id": "pol-011",
       "purchase_order_id": "po-010",
       "line_reference": "1",
-      "item_name": "Hydraulic filter HF-20",
-      "quantity": "8",
-      "unit_price": "50.00",
+      "item_name": "Business laptop 14-inch",
+      "quantity": "12",
+      "unit_price": "800.00",
       "unit_of_measure": "C62"
     },
     {
-      "id": "pol-012",
-      "purchase_order_id": "po-011",
-      "line_reference": "1",
-      "item_name": "A4 copy paper pack",
-      "quantity": "30",
-      "unit_price": "5.50",
-      "unit_of_measure": "C62"
-    },
-    {
-      "id": "pol-013",
-      "purchase_order_id": "po-012",
-      "line_reference": "1",
-      "item_name": "Office chair",
-      "quantity": "5",
-      "unit_price": "150.00",
-      "unit_of_measure": "C62"
-    },
-    {
-      "id": "pol-014",
-      "purchase_order_id": "po-013",
-      "line_reference": "1",
-      "item_name": "USB-C docking station",
-      "quantity": "10",
-      "unit_price": "100.00",
+      "id": "pol-010-b",
+      "purchase_order_id": "po-010",
+      "line_reference": "2",
+      "item_name": "Business laptop 14-inch",
+      "quantity": "4",
+      "unit_price": "780.00",
       "unit_of_measure": "C62"
     }
   ],
   "goods_receipts": [
     {
-      "id": "gr-001",
+      "id": "gr-001-1",
       "purchase_order_line_id": "pol-001",
       "received_quantity": "10",
-      "received_date": "2026-12-09"
-    },
-    {
-      "id": "gr-002",
-      "purchase_order_line_id": "pol-003",
-      "received_quantity": "8",
       "received_date": "2026-12-06"
     },
     {
-      "id": "gr-003",
-      "purchase_order_line_id": "pol-003",
-      "received_quantity": "4",
-      "received_date": "2026-12-09"
+      "id": "gr-002-1",
+      "purchase_order_line_id": "pol-002",
+      "received_quantity": "60",
+      "received_date": "2026-12-06"
     },
     {
-      "id": "gr-004",
+      "id": "gr-003-1",
+      "purchase_order_line_id": "pol-003",
+      "received_quantity": "60",
+      "received_date": "2026-12-06"
+    },
+    {
+      "id": "gr-003-2",
+      "purchase_order_line_id": "pol-003",
+      "received_quantity": "40",
+      "received_date": "2026-12-08"
+    },
+    {
+      "id": "gr-004-1",
       "purchase_order_line_id": "pol-004",
-      "received_quantity": "8",
-      "received_date": "2026-12-08"
-    },
-    {
-      "id": "gr-005",
-      "purchase_order_line_id": "pol-005",
-      "received_quantity": "4",
-      "received_date": "2026-12-08"
-    },
-    {
-      "id": "gr-006",
-      "purchase_order_line_id": "pol-006",
-      "received_quantity": "10",
-      "received_date": "2026-12-09"
-    },
-    {
-      "id": "gr-007",
-      "purchase_order_line_id": "pol-007",
       "received_quantity": "20",
-      "received_date": "2026-12-07"
-    },
-    {
-      "id": "gr-008",
-      "purchase_order_line_id": "pol-007",
-      "received_quantity": "10",
-      "received_date": "2026-12-09"
-    },
-    {
-      "id": "gr-009",
-      "purchase_order_line_id": "pol-008",
-      "received_quantity": "10",
       "received_date": "2026-12-06"
     },
     {
-      "id": "gr-010",
+      "id": "gr-005-1",
+      "purchase_order_line_id": "pol-005",
+      "received_quantity": "100",
+      "received_date": "2026-12-06"
+    },
+    {
+      "id": "gr-007-1",
+      "purchase_order_line_id": "pol-007",
+      "received_quantity": "30",
+      "received_date": "2026-12-06"
+    },
+    {
+      "id": "gr-008-1",
+      "purchase_order_line_id": "pol-008",
+      "received_quantity": "20",
+      "received_date": "2026-12-06"
+    },
+    {
+      "id": "gr-009-1",
       "purchase_order_line_id": "pol-009",
       "received_quantity": "10",
       "received_date": "2026-12-06"
     },
     {
-      "id": "gr-011",
+      "id": "gr-010-1",
       "purchase_order_line_id": "pol-010",
-      "received_quantity": "20",
-      "received_date": "2026-12-06"
-    },
-    {
-      "id": "gr-012",
-      "purchase_order_line_id": "pol-011",
-      "received_quantity": "8",
-      "received_date": "2026-12-06"
-    },
-    {
-      "id": "gr-013",
-      "purchase_order_line_id": "pol-012",
       "received_quantity": "12",
       "received_date": "2026-12-06"
     },
     {
-      "id": "gr-014",
-      "purchase_order_line_id": "pol-012",
-      "received_quantity": "18",
-      "received_date": "2026-12-09"
-    },
-    {
-      "id": "gr-015",
-      "purchase_order_line_id": "pol-013",
-      "received_quantity": "5",
-      "received_date": "2026-12-06"
-    },
-    {
-      "id": "gr-016",
-      "purchase_order_line_id": "pol-014",
-      "received_quantity": "10",
-      "received_date": "2026-12-06"
+      "id": "gr-010-2",
+      "purchase_order_line_id": "pol-010-b",
+      "received_quantity": "4",
+      "received_date": "2026-12-08"
     }
   ],
   "emails": [
     {
-      "id": "MSG-101",
-      "thread_id": "THREAD-101",
+      "id": "MSG-401",
+      "thread_id": "T-401",
       "supplier_id": "SUP-001",
-      "purchase_order_id": "po-001",
-      "sender": "sales@technik.example.invalid",
-      "recipient": "procurement@einkauf.example.invalid",
-      "subject": "PO-001 | Revised docking station price",
-      "body": "For the ten USB-C docking stations on PO-001 we propose EUR 120 per unit instead of EUR 100. Please see draft amendment AM-047 for the terms.",
-      "sent_at": "2026-12-02T12:00:00Z"
+      "purchase_order_id": "po-004",
+      "sender": "technik.sales@example.invalid",
+      "recipient": "buyer@example.invalid",
+      "subject": "PO-004 order confirmation",
+      "body": "We confirm 20 Business laptop 14-inch units for the December delivery under quotation Q-784. Original price EUR 800 per unit.",
+      "sent_at": "2026-12-02T10:00:00Z"
     },
     {
-      "id": "MSG-102",
-      "thread_id": "THREAD-101",
-      "supplier_id": "SUP-001",
-      "purchase_order_id": "po-001",
-      "sender": "buyer@einkauf.example.invalid",
-      "recipient": "sales@technik.example.invalid",
-      "subject": "Re: PO-001 | Revised docking station price",
-      "body": "The proposal looks reasonable commercially. I will forward it for formal approval. Please wait for the authorized decision before invoicing at the new price. Draft AM-047 concerns ten USB-C docking stations at EUR 120 instead of EUR 100; it is effective only after authorized acceptance under review RV-318. Until then the original order price remains binding.",
-      "sent_at": "2026-12-03T12:00:00Z"
-    },
-    {
-      "id": "MSG-103",
-      "thread_id": "THREAD-318",
+      "id": "MSG-402",
+      "thread_id": "T-784",
       "supplier_id": "SUP-001",
       "purchase_order_id": null,
-      "sender": "buyer@einkauf.example.invalid",
-      "recipient": "approver@einkauf.example.invalid",
-      "subject": "RV-318 | Commercial review",
-      "body": "Could you review the attached draft price amendment AM-047 under RV-318? The supplier requests a change from EUR 100 to EUR 120. No amendment has been issued yet.",
-      "sent_at": "2026-12-04T12:00:00Z"
+      "sender": "technik.sales@example.invalid",
+      "recipient": "buyer@example.invalid",
+      "subject": "Q-784 revised laptop quotation",
+      "body": "The 20 Business laptop 14-inch units under quotation Q-784 now cost EUR 850 each. Please confirm the revised pricing.",
+      "sent_at": "2026-12-03T10:00:00Z"
     },
     {
-      "id": "MSG-104",
-      "thread_id": "THREAD-318",
+      "id": "MSG-403",
+      "thread_id": "T-784",
       "supplier_id": "SUP-001",
       "purchase_order_id": null,
-      "sender": "approver@einkauf.example.invalid",
-      "recipient": "buyer@einkauf.example.invalid",
-      "subject": "Re: RV-318 | Commercial review",
-      "body": "As the authorized procurement approver, decision for RV-318: REJECTED. The supplier must honor the original EUR 100 net per unit. Do not issue an amendment. Please inform the supplier.",
-      "sent_at": "2026-12-05T12:00:00Z"
+      "sender": "procurement.manager@example.invalid",
+      "recipient": "technik.sales@example.invalid",
+      "subject": "Re: Q-784 revised laptop quotation",
+      "body": "I approve EUR 850 per unit for quotation Q-784, 20 laptops. Procurement must update the purchase order before invoice approval.",
+      "sent_at": "2026-12-04T10:00:00Z"
     },
     {
-      "id": "MSG-105",
-      "thread_id": "THREAD-MSG-105",
+      "id": "MSG-404",
+      "thread_id": "T-410",
       "supplier_id": "SUP-001",
-      "purchase_order_id": null,
-      "sender": "buyer@einkauf.example.invalid",
-      "recipient": "sales@technik.example.invalid",
-      "subject": "RV-318 | Decision communicated",
-      "body": "Following the authorized decision for RV-318, please bill at EUR 100 per docking station. The proposed increase is not accepted.",
-      "sent_at": "2026-12-06T12:00:00Z"
+      "purchase_order_id": "po-010",
+      "sender": "technik.sales@example.invalid",
+      "recipient": "buyer@example.invalid",
+      "subject": "PO-010 laptop delivery",
+      "body": "Twelve laptops under PO-010 remain at EUR 800 each. No price amendment applies.",
+      "sent_at": "2026-12-05T10:00:00Z"
     },
     {
-      "id": "MSG-106",
-      "thread_id": "THREAD-MSG-106",
-      "supplier_id": "SUP-001",
-      "purchase_order_id": "po-002",
-      "sender": "approver@einkauf.example.invalid",
-      "recipient": "sales@technik.example.invalid",
-      "subject": "PO-002 | Freight terms",
-      "body": "Approved for PO-002 only: a separate EUR 20 net total freight allowance. No change to the docking station unit price. This does not apply to other orders.",
-      "sent_at": "2026-12-07T12:00:00Z"
+      "id": "MSG-601",
+      "thread_id": "T-601",
+      "supplier_id": "SUP-002",
+      "purchase_order_id": "po-006",
+      "sender": "industrie.dispatch@example.invalid",
+      "recipient": "warehouse@example.invalid",
+      "subject": "PO-006 delivery notice",
+      "body": "Our carrier reports delivery of 50 Hydraulic filter HF-20 units on 8 December. Please confirm receipt.",
+      "sent_at": "2026-12-08T10:00:00Z"
     },
     {
-      "id": "MSG-107",
-      "thread_id": "THREAD-MSG-107",
+      "id": "MSG-701",
+      "thread_id": "T-701",
       "supplier_id": "SUP-003",
-      "purchase_order_id": "po-005",
-      "sender": "sales@buero.example.invalid",
-      "recipient": "procurement@einkauf.example.invalid",
-      "subject": "PO-005 | Price list for future orders",
-      "body": "Our next-quarter catalog lists docking stations at EUR 120 per unit. This is informational only and does not amend existing purchase orders.",
-      "sent_at": "2026-12-08T12:00:00Z"
-    },
-    {
-      "id": "MSG-108",
-      "thread_id": "THREAD-407",
-      "supplier_id": "SUP-001",
       "purchase_order_id": "po-007",
-      "sender": "sales@technik.example.invalid",
-      "recipient": "buyer@einkauf.example.invalid",
-      "subject": "PO-007 | Price amendment",
-      "body": "Request EUR 115 instead of EUR 100 per docking station for PO-007 only; amendment AM-407.",
-      "sent_at": "2026-12-02T12:00:00Z"
+      "sender": "buero.sales@example.invalid",
+      "recipient": "buyer@example.invalid",
+      "subject": "PO-007 order confirmation",
+      "body": "Confirmed 30 Ergonomic office chairs at EUR 50 each for PO-007.",
+      "sent_at": "2026-12-02T10:00:00Z"
     },
     {
-      "id": "MSG-109",
-      "thread_id": "THREAD-407",
+      "id": "MSG-901",
+      "thread_id": "T-901",
       "supplier_id": "SUP-001",
-      "purchase_order_id": "po-007",
-      "sender": "approver@einkauf.example.invalid",
-      "recipient": "sales@technik.example.invalid",
-      "subject": "Re: PO-007 | Price amendment",
-      "body": "I authorize amendment AM-407 for PO-007 only, EUR 115 per unit. Buyer must update the PO before invoice approval.",
-      "sent_at": "2026-12-03T12:00:00Z"
+      "purchase_order_id": "po-009",
+      "sender": "technik.sales@example.invalid",
+      "recipient": "buyer@example.invalid",
+      "subject": "PO-009 freight quote",
+      "body": "Freight for the ten docking stations is EUR 75 net, billed separately on the invoice. Please confirm.",
+      "sent_at": "2026-12-02T10:00:00Z"
     },
     {
-      "id": "MSG-110",
-      "thread_id": "THREAD-408",
+      "id": "MSG-902",
+      "thread_id": "T-901",
       "supplier_id": "SUP-001",
-      "purchase_order_id": "po-008",
-      "sender": "sales@technik.example.invalid",
-      "recipient": "buyer@einkauf.example.invalid",
-      "subject": "PO-008 | Price request",
-      "body": "Request EUR 130 per unit for PO-008 only. Awaiting written approval.",
-      "sent_at": "2026-12-04T12:00:00Z"
-    },
-    {
-      "id": "MSG-111",
-      "thread_id": "THREAD-408",
-      "supplier_id": "SUP-001",
-      "purchase_order_id": "po-008",
-      "sender": "buyer@einkauf.example.invalid",
-      "recipient": "sales@technik.example.invalid",
-      "subject": "Re: PO-008 | Price request",
-      "body": "Received your request. No decision yet; please do not treat this as approval.",
-      "sent_at": "2026-12-05T12:00:00Z"
-    },
-    {
-      "id": "MSG-112",
-      "thread_id": "THREAD-413",
-      "supplier_id": "SUP-001",
-      "purchase_order_id": "po-013",
-      "sender": "sales@technik.example.invalid",
-      "recipient": "buyer@einkauf.example.invalid",
-      "subject": "PO-013 | December order confirmation",
-      "body": "Ten docking stations confirmed for the December delivery under quotation Q-413.",
-      "sent_at": "2026-12-02T12:00:00Z"
-    },
-    {
-      "id": "MSG-113",
-      "thread_id": "THREAD-Q413",
-      "supplier_id": "SUP-001",
-      "purchase_order_id": null,
-      "sender": "sales@technik.example.invalid",
-      "recipient": "buyer@einkauf.example.invalid",
-      "subject": "Q-413 | December docking stations",
-      "body": "For quotation Q-413, revised price is EUR 110 per unit for the ten docking stations.",
-      "sent_at": "2026-12-03T12:00:00Z"
-    },
-    {
-      "id": "MSG-114",
-      "thread_id": "THREAD-Q413",
-      "supplier_id": "SUP-001",
-      "purchase_order_id": null,
-      "sender": "approver@einkauf.example.invalid",
-      "recipient": "sales@technik.example.invalid",
-      "subject": "Re: Q-413 | December docking stations",
-      "body": "I authorize EUR 110 per unit for quotation Q-413 only. Please have procurement update the order.",
-      "sent_at": "2026-12-04T12:00:00Z"
+      "purchase_order_id": "po-009",
+      "sender": "procurement.manager@example.invalid",
+      "recipient": "technik.sales@example.invalid",
+      "subject": "Re: PO-009 freight quote",
+      "body": "Agreed: EUR 75 net freight for PO-009 only. Please itemize it on the invoice.",
+      "sent_at": "2026-12-03T10:00:00Z"
     }
   ]
 }

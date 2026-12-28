@@ -17,7 +17,7 @@ from invoice_investigator.jobs import intake
 
 from .helpers import BASE, REGISTER
 
-DATASET = Path(__file__).parents[3] / "evals/datasets/development"
+DATASET = Path(__file__).parents[3] / "evals/legacy-v0.6"
 EXPECTED = DATASET / "expected"
 CASES = json.loads((EXPECTED / "cases.json").read_text(encoding="utf-8"))
 FIELDS = json.loads((EXPECTED / "normalized.json").read_text(encoding="utf-8"))

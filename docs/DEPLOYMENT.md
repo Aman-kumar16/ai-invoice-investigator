@@ -12,7 +12,7 @@ $env:WEB_PORT = '18174'
 $env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString('N')
 New-Item -ItemType Directory -Force .tools | Out-Null
 docker compose -p invoice-capacity run --rm --build db-tools alembic upgrade head
-docker compose -p invoice-capacity run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /fixtures/procurement-v0.6.json'
+docker compose -p invoice-capacity run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /legacy-fixtures/procurement-v0.6.json'
 docker compose -p invoice-capacity -f compose.yaml -f compose.demo.yaml up --build -d --wait
 python scripts/measure_docker.py --project invoice-capacity --api http://127.0.0.1:18174 --output .tools/capacity-xml.json
 ```
@@ -51,7 +51,7 @@ The benchmark-only Compose override runs the API and worker in one container wit
 
 ```powershell
 docker compose -p invoice-shared-capacity run --rm --build db-tools alembic upgrade head
-docker compose -p invoice-shared-capacity run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /fixtures/procurement-v0.6.json'
+docker compose -p invoice-shared-capacity run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /legacy-fixtures/procurement-v0.6.json'
 docker compose -p invoice-shared-capacity -f compose.yaml -f compose.demo.yaml -f scripts/compose.capacity.yaml up --build -d --wait --wait-timeout 240
 python scripts/measure_docker.py --project invoice-shared-capacity --shared-backend --api http://127.0.0.1:18174 --output .tools/capacity-shared.json
 python scripts/check_docker_recovery.py --api http://127.0.0.1:18173 --output .tools/capacity-shared-recovery.json

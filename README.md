@@ -15,7 +15,7 @@ The original scope and design are in the [Product Requirements Document](docs/Pr
 
 ## Run locally
 
-The V1 redesign is at the [database and seed milestone](docs/DATABASE_SCHEMA.md#run-the-v1-database-locally). Run the V0.6 application in a separate Compose project with its own PostgreSQL database.
+The [V1 scenario package](evals/README.md) includes the new samples and seed data. See the [V1 database runbook](docs/V1_DATABASE_RUNBOOK.md) for local setup. Run the V0.6 application in a separate Compose project with its own PostgreSQL database.
 
 Install Docker Desktop with Linux containers. In the repository root, copy `.env.example` to `.env` only if you do not already have one.
 
@@ -33,13 +33,13 @@ Use a dedicated Compose project for the synthetic records. With the local enviro
 
 ```sh
 docker compose -p investigator-mvp run --rm --build db-tools alembic upgrade head
-docker compose -p investigator-mvp run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /fixtures/procurement-v0.6.json'
+docker compose -p investigator-mvp run --rm db-tools sh -ec 'TEST_DATABASE_URL="$DATABASE_URL" python -m invoice_investigator.db.demo_seed --disposable /legacy-fixtures/procurement-v0.6.json'
 docker compose -p investigator-mvp -f compose.yaml -f compose.demo.yaml up --build -d --wait
 ```
 
 The first two commands explicitly apply the historical migrations and import the V0.6 procurement fixture. The importer requires existing procurement rows to match the fixture. The last command builds and starts the release stack.
 
-The [development dataset](evals/datasets/development/README.md) contains the invoices, procurement records and answer files. Use the same Compose files and project name with `stop` to pause the demo. Run the backend tests for the offline replay. See the [evaluation report](docs/DEVELOPMENT_RESULTS.md) for the separately budgeted live run.
+The [development dataset](evals/legacy-v0.6/README.md) contains the invoices, procurement records and answer files. Use the same Compose files and project name with `stop` to pause the demo. Run the backend tests for the offline replay. See the [evaluation report](docs/DEVELOPMENT_RESULTS.md) for the separately budgeted live run.
 
 ## Try the workflow
 
@@ -56,11 +56,11 @@ Use a readable text PDF, supported invoice XML, or supported hybrid PDF up to 5 
 
 The app looks for the invoice number and date, supplier and buyer, purchase order reference, currency, line items and quantities, prices, charges, and tax and totals. Missing or unclear fields can lead to review. Matching uses the suppliers, approved orders, and receipts already in the demo database. A purchase order number alone is insufficient because the order must belong to the identified supplier. An upload does not create supplier or procurement records.
 
-**Demo scenario.** In a fresh session, upload [the unknown-supplier invoice](evals/datasets/development/inputs/pdf/19-unknown-supplier.pdf). It names an unfamiliar supplier but references the seeded order PO-001. Show the extracted invoice and the supplier warning. Explain that a reviewer can see what was billed, but needs to verify the supplier before matching the order. The same fixture is case 19 in the evaluation dataset.
+**Demo scenario.** In a fresh session, upload [the unknown-supplier invoice](evals/legacy-v0.6/inputs/pdf/19-unknown-supplier.pdf). It names an unfamiliar supplier but references the seeded order PO-001. Show the extracted invoice and the supplier warning. Explain that a reviewer can see what was billed, but needs to verify the supplier before matching the order. The same fixture is case 19 in the evaluation dataset.
 
 ## Three-way matching
 
-Upload the synthetic XML files in `evals/datasets/development/inputs/` in a fresh session. These minimal parser examples do not require a model key.
+Upload the synthetic XML files in `evals/legacy-v0.6/inputs/` in a fresh session. These minimal parser examples do not require a model key.
 
 | File | Expected outcome |
 | --- | --- |
@@ -99,7 +99,8 @@ See the [code walkthrough](docs/CODE_GUIDE.md) to trace an invoice from upload t
 
 - `backend/` contains FastAPI, SQLAlchemy, migrations, extraction and a database-backed worker. With Python 3.13 and uv, run `uv sync --locked`, `uv run pytest -q`, `uv run ruff check` and `uv run ruff format --check` there.
 - `frontend/` contains React, TypeScript, Vite and Tailwind. With Node 24, run `npm ci`, `npm run dev`, `npm test`, `npm run lint`, `npm run format:check` and `npm run build` there. Regenerate types with `npm run api:types` against the local API after contract changes. Use `npx playwright install chromium` then `npm run test:e2e` for browser tests.
-- `evals/datasets/development/` contains the synthetic development inputs and separate expected outcomes. Only the inputs directory is mounted in the application.
+- `evals/legacy-v0.6/` contains the synthetic development inputs and separate expected outcomes. Only the inputs directory is mounted in the application.
+- `evals/datasets/development/` contains the nine V1 scenarios, their sample catalogue, and shared seed data.
 - `docs/` contains the Word product and architecture baselines, [evaluation strategy](docs/EVALUATION.md) and [engineering log](docs/ENGINEERING_LOG.md).
 
 ## Local demo boundaries

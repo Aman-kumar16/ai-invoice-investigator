@@ -16,6 +16,7 @@ from sqlalchemy import (
     Numeric,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -118,6 +119,14 @@ class Invoice(Base):
     __tablename__ = "invoices"
     __table_args__ = (
         CheckConstraint(
+            "jsonb_typeof(additional_charges) = 'array' "
+            "AND NOT jsonb_path_exists(additional_charges, "
+            '\'$[*] ? (@.type() != "object" || '
+            '!(exists(@.description)) || @.description.type() != "string" || '
+            '!(exists(@.amount)) || @.amount.type() != "number")\')',
+            name="ck_invoices_additional_charges",
+        ),
+        CheckConstraint(
             "purchase_order_id IS NULL OR supplier_id IS NOT NULL",
             name="ck_invoices_po_requires_supplier",
         ),
@@ -144,6 +153,9 @@ class Invoice(Base):
     net_amount: Mapped[Decimal | None]
     tax_amount: Mapped[Decimal | None]
     gross_amount: Mapped[Decimal | None]
+    additional_charges: Mapped[list[dict]] = mapped_column(
+        JSONB(none_as_null=True), server_default=text("'[]'::jsonb")
+    )
     validation_status: Mapped[ValidationStatus] = mapped_column(
         state_type(ValidationStatus, "ck_invoices_validation_status"),
         server_default=ValidationStatus.PENDING,

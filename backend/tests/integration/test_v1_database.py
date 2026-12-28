@@ -32,7 +32,7 @@ from invoice_investigator.db.v1.states import PurchaseOrderStatus
 BACKEND = Path(__file__).parents[2]
 FIXTURE = BACKEND.parent / "evals/datasets/development/seed/procurement.json"
 INVOICE_TABLES = ("invoices", "invoice_lines", "investigations", "audit_events", "processing_jobs")
-COUNTS = dict(zip((table.name for table in TABLES), (3, 13, 14, 16, 14), strict=True))
+COUNTS = dict(zip((table.name for table in TABLES), (3, 10, 11, 11, 8), strict=True))
 
 
 @pytest.fixture
@@ -112,6 +112,56 @@ def test_baseline_matches_models_and_is_empty(database):
         assert connection.scalar(select(GeminiUsage.daily_count)) == 0
 
 
+def test_additional_charges_upgrade_and_decimal_amount(database):
+    # Upgrade existing invoices, then check an exact PostgreSQL numeric amount survives storage.
+    engine, _ = database
+    with engine.begin() as db:
+        config = Config(str(BACKEND / "alembic-v1.ini"))
+        config.attributes["connection"] = db
+        command.downgrade(config, "v1_0001")
+        prepare_invoices(db)
+        command.upgrade(config, "head")
+        assert db.scalars(select(Invoice.additional_charges)).all() == [[], [], []]
+        db.execute(
+            text(
+                "UPDATE invoices SET additional_charges = CAST(:charges AS jsonb) WHERE id = 'inv1'"
+            ),
+            {"charges": '[{"description":"Freight","amount":75.00000001}]'},
+        )
+        amount = db.scalar(
+            text("""
+            SELECT CAST(additional_charges -> 0 ->> 'amount' AS numeric)
+            FROM invoices WHERE id = 'inv1'
+        """)
+        )
+        assert amount == Decimal("75.00000001")
+
+
+@pytest.mark.parametrize(
+    "charges",
+    [
+        None,
+        "null",
+        "{}",
+        "[1]",
+        "[{}]",
+        '[{"description":"Freight"}]',
+        '[{"description":null,"amount":75}]',
+        '[{"description":"Freight","amount":"75"}]',
+    ],
+)
+def test_additional_charges_reject_invalid_entries(database, charges):
+    # Reject missing arrays, non-object entries, and wrong types independently of the ORM.
+    engine, _ = database
+    with engine.begin() as db:
+        prepare_invoices(db)
+        with pytest.raises(IntegrityError), db.begin_nested():
+            db.execute(
+                text("UPDATE invoices SET additional_charges = CAST(:charges AS jsonb)"),
+                {"charges": charges},
+            )
+
+
 def test_seed_idempotency_and_receipt_joins(seeded):
     # Rerun after commit, walk receipt ownership and allow a repeated item with a new line reference.
     engine, _ = seeded
@@ -119,7 +169,7 @@ def test_seed_idempotency_and_receipt_joins(seeded):
         assert seed(db, FIXTURE) == dict.fromkeys(COUNTS, 0)
         for table in TABLES:
             assert db.scalar(select(func.count()).select_from(table)) == COUNTS[table.name]
-        order = db.scalar(select(PurchaseOrder).where(PurchaseOrder.po_number == "PO-004"))
+        order = db.scalar(select(PurchaseOrder).where(PurchaseOrder.po_number == "PO-010"))
         assert order.status is PurchaseOrderStatus.APPROVED
         assert len(order.lines) == 2
         line = next(line for line in order.lines if line.line_reference == "2")
@@ -136,7 +186,7 @@ def test_seed_idempotency_and_receipt_joins(seeded):
             )
             == COUNTS["goods_receipts"]
         )
-        assert line.receipts[0].purchase_order_line.purchase_order.supplier.id == "SUP-002"
+        assert line.receipts[0].purchase_order_line.purchase_order.supplier.id == "SUP-001"
         assert any(len(line.receipts) > 1 for line in db.scalars(select(PurchaseOrderLine)))
         db.add(
             PurchaseOrderLine(
@@ -151,7 +201,7 @@ def test_seed_idempotency_and_receipt_joins(seeded):
         db.flush()
         db.expire_all()
         repeated = [item for item in order.lines if item.item_name == line.item_name]
-        assert {item.line_reference for item in repeated} == {"2", "extra"}
+        assert {item.line_reference for item in repeated} == {"1", "2", "extra"}
         assert next(item for item in repeated if item.line_reference == "extra").quantity == (
             Decimal("2.12345678")
         )
@@ -168,23 +218,23 @@ def test_email_threads_and_cross_thread_reference(seeded):
                 (Email.purchase_order_id == PurchaseOrder.id)
                 & (Email.supplier_id == PurchaseOrder.supplier_id),
             )
-            .where(PurchaseOrder.po_number == "PO-001")
+            .where(PurchaseOrder.po_number == "PO-004")
         )
         messages = db.scalars(
             select(Email).where(Email.thread_id == thread_id).order_by(Email.sent_at)
         ).all()
-        assert [message.id for message in messages] == ["MSG-101", "MSG-102"]
-        assert "RV-318" in messages[1].body
+        assert [message.id for message in messages] == ["MSG-401"]
+        assert "Q-784" in messages[0].body
         following = db.scalars(
             select(Email)
             .where(
                 Email.supplier_id == messages[0].supplier_id,
                 Email.thread_id != thread_id,
-                or_(Email.subject.contains("RV-318"), Email.body.contains("RV-318")),
+                or_(Email.subject.contains("Q-784"), Email.body.contains("Q-784")),
             )
             .order_by(Email.sent_at)
         ).all()
-        assert [message.id for message in following] == ["MSG-103", "MSG-104", "MSG-105"]
+        assert [message.id for message in following] == ["MSG-402", "MSG-403"]
         assert all(message.purchase_order_id is None for message in following)
         assert following[1].sent_at.utcoffset().total_seconds() == 0
 
@@ -217,7 +267,7 @@ def test_seed_refuses_conflicts_and_rolls_back(database, tmp_path, problem):
     if problem in {"different email", "extra receipt"}:
         with DbSession(engine) as db, db.begin():
             seed(db, FIXTURE)
-            db.execute(text("DELETE FROM emails WHERE id = 'MSG-114'"))
+            db.execute(text("DELETE FROM emails WHERE id = 'MSG-902'"))
     if problem == "extra receipt":
         data["goods_receipts"].pop()
     if problem == "different email":
@@ -233,8 +283,8 @@ def test_seed_refuses_conflicts_and_rolls_back(database, tmp_path, problem):
     with DbSession(engine) as db:
         existing = problem in {"different email", "extra receipt"}
         assert db.scalar(select(func.count()).select_from(Supplier)) == (3 if existing else 0)
-        assert db.scalar(select(func.count()).select_from(Email)) == (13 if existing else 0)
-        assert db.get(Email, "MSG-114") is None
+        assert db.scalar(select(func.count()).select_from(Email)) == (7 if existing else 0)
+        assert db.get(Email, "MSG-902") is None
 
 
 @pytest.mark.parametrize(
@@ -266,11 +316,11 @@ def test_seed_refuses_conflicts_and_rolls_back(database, tmp_path, problem):
             "suppliers_vat_id_key",
         ),
         (
-            "UPDATE purchase_orders SET supplier_id = 'missing' WHERE id = 'po-004'",
+            "UPDATE purchase_orders SET supplier_id = 'missing' WHERE id = 'po-002'",
             "purchase_orders_supplier_id_fkey",
         ),
         (
-            "UPDATE purchase_order_lines SET line_reference = '1' WHERE id = 'pol-005'",
+            "UPDATE purchase_order_lines SET line_reference = '1' WHERE id = 'pol-010-b'",
             "uq_po_lines_order_reference",
         ),
         (
@@ -302,11 +352,11 @@ def test_seed_refuses_conflicts_and_rolls_back(database, tmp_path, problem):
             "fk_invoices_po_supplier",
         ),
         (
-            "UPDATE emails SET purchase_order_id = 'po-003' WHERE id = 'MSG-101'",
+            "UPDATE emails SET purchase_order_id = 'po-003' WHERE id = 'MSG-401'",
             "fk_emails_po_supplier",
         ),
         (
-            "UPDATE emails SET supplier_id = 'missing' WHERE id = 'MSG-103'",
+            "UPDATE emails SET supplier_id = 'missing' WHERE id = 'MSG-402'",
             "emails_supplier_id_fkey",
         ),
         (

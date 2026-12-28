@@ -113,7 +113,7 @@ def test_bad_files(body, name):
 
 # A plain PDF is read as text; model output is always checked locally.
 def test_pdf(monkeypatch):
-    file = Path(__file__).parents[3] / "evals/datasets/development/inputs/invoice.pdf"
+    file = Path(__file__).parents[3] / "evals/legacy-v0.6/inputs/invoice.pdf"
     body = file.read_bytes()
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(ExtractionError, match="API key"):

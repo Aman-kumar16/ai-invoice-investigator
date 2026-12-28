@@ -30,7 +30,7 @@ services:
     <<: *backend
     command: ["sh", "-ec", "alembic current --check-heads && exec uvicorn invoice_investigator.main:app --host 0.0.0.0 --port 8000"]
     volumes:
-      - ./evals/datasets/development/inputs:/samples:ro
+      - ./evals/legacy-v0.6/inputs:/samples:ro
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     healthcheck:
@@ -45,6 +45,7 @@ services:
     command: ["alembic", "-c", "alembic-v1.ini", "current"]
     volumes:
       - ./evals/datasets/development/seed:/fixtures:ro
+      - ./evals/legacy-v0.6/seed:/legacy-fixtures:ro
 
   worker:
     mem_limit: 768m
@@ -58,7 +59,7 @@ services:
       GEMINI_DAILY_REQUEST_LIMIT: ${GEMINI_DAILY_REQUEST_LIMIT:-200}
       GEMINI_MINUTE_REQUEST_LIMIT: ${GEMINI_MINUTE_REQUEST_LIMIT:-12}
     volumes:
-      - ./evals/datasets/development/inputs:/samples:ro
+      - ./evals/legacy-v0.6/inputs:/samples:ro
     depends_on:
       api:
         condition: service_healthy

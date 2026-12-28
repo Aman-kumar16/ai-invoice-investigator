@@ -9,7 +9,7 @@ from invoice_investigator.db.demo_seed import TABLES, seed
 from invoice_investigator.db.models import Receipt, Supplier
 from invoice_investigator.db.session import engine
 
-FIXTURE = Path(__file__).parents[3] / "evals/datasets/development/seed/procurement-v0.6.json"
+FIXTURE = Path(__file__).parents[3] / "evals/legacy-v0.6/seed/procurement-v0.6.json"
 
 
 def test_seed_twice(client):

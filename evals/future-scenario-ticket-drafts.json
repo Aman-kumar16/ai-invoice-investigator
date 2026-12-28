@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Price mismatch variants",
+    "legacy_cases": "04B, 04C",
+    "description": "Rejected increase and no evidence: distinguish rejection from insufficient evidence."
+  },
+  {
+    "title": "Over cumulative billing",
+    "legacy_cases": "06",
+    "description": "Reject or flag a new invoice exceeding remaining available quantity."
+  },
+  {
+    "title": "Structured invoice formats",
+    "legacy_cases": "12, 13",
+    "description": "Support XRechnung XML and hybrid PDF format parser smoke tests."
+  },
+  {
+    "title": "Receipt-only quantity mismatch",
+    "legacy_cases": "15",
+    "description": "Flag invoice quantity above received but below ordered quantity."
+  },
+  {
+    "title": "Multi-line invoice",
+    "legacy_cases": "16",
+    "description": "Validate each line independently; support repeated product on distinct PO lines."
+  },
+  {
+    "title": "Supplier-scoped invoice number",
+    "legacy_cases": "17",
+    "description": "Same number from different suppliers is not an exact duplicate."
+  },
+  {
+    "title": "Wrong supplier PO",
+    "legacy_cases": "18",
+    "description": "Flag PO belonging to another supplier; never silently associate."
+  },
+  {
+    "title": "Unknown supplier",
+    "legacy_cases": "19",
+    "description": "Flag unresolved supplier; preserve original extracted claims."
+  },
+  {
+    "title": "Multiple receipts and office supplies",
+    "legacy_cases": "20",
+    "description": "Aggregate receipt quantities across dates and validate correctly."
+  }
+]

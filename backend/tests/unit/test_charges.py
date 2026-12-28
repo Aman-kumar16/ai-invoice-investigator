@@ -9,7 +9,7 @@ from invoice_investigator.extraction import extract, validate_invoice
 from invoice_investigator.extraction.pdf import _model_invoice
 from invoice_investigator.invoices.schemas import Charge, InvoiceData
 
-SAMPLE = Path(__file__).parents[3] / "evals/datasets/development/inputs/charge.xml"
+SAMPLE = Path(__file__).parents[3] / "evals/legacy-v0.6/inputs/charge.xml"
 UBL = SAMPLE.read_bytes()
 CII = b"""<r:CrossIndustryInvoice
  xmlns:r="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"

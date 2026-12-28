@@ -10,7 +10,7 @@ from pypdf import PdfReader
 
 from invoice_investigator.samples import SAMPLES
 
-ROOT = Path(__file__).parents[3] / "evals/datasets/development"
+ROOT = Path(__file__).parents[3] / "evals/legacy-v0.6"
 
 
 def read_json(name):

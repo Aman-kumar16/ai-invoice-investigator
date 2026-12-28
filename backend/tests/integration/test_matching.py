@@ -116,7 +116,7 @@ def test_unreliable_match(client, field, value):
 )
 def test_matching_upload(client, name, state, issue):
     # Exercise the actual XML, supplier identification, worker and persisted API result.
-    path = Path(__file__).parents[3] / "evals/datasets/development/inputs" / f"{name}.xml"
+    path = Path(__file__).parents[3] / "evals/legacy-v0.6/inputs" / f"{name}.xml"
     response = client.post(REGISTER, files={"file": (path.name, path.read_bytes())})
     assert response.status_code == 202
     assert intake.process_one()

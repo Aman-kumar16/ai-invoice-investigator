@@ -1,11 +1,10 @@
-# Synthetic MVP evaluation dataset
+# Version 0.6 evaluation dataset
 
 This directory is the canonical test dataset for the local MVP. It contains the 23 scenarios and 27 upload steps from the consolidated v2 dataset. Both offline regression tests and live Gemini evaluation use these files. The application sees only the inputs directory.
 
 | File | Purpose |
 | --- | --- |
 | seed/procurement-v0.6.json | Shared suppliers, purchase orders, lines and receipts for the legacy evaluation. |
-| seed/procurement.json | V1 suppliers, purchase orders, lines, receipts and emails. See [seed instructions](seed/README.md). |
 | inputs/pdf and inputs/invoice.pdf | Text invoices. Several cases reuse the shared invoice with different evidence. |
 | inputs/DEV-PRICE-*.json and inputs/DEV-CHAIN-01.json | Linked emails and agreements with references to existing orders. |
 | inputs/format-smoke | Structured invoice parser checks. |

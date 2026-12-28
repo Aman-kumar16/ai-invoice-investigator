@@ -14,7 +14,7 @@ from invoice_investigator.main import app
 
 from .helpers import REGISTER, SAMPLE, ordered, submit
 
-INPUTS = Path(__file__).parents[3] / "evals/datasets/development/inputs"
+INPUTS = Path(__file__).parents[3] / "evals/legacy-v0.6/inputs"
 
 
 def upload(client, name, replaces=None):
