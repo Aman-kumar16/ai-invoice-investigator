@@ -17,6 +17,88 @@ ProcessingJob(invoice_id, job_type, status, attempts, available_at, error)
 GeminiUsage(id, day, daily_count, recent_requests)
 ```
 
+## Entity relationship diagram
+
+The diagram uses physical table names and shows keys and selected business fields. Keep its cardinalities and keys in sync with the schema when adding a migration.
+
+```mermaid
+erDiagram
+    suppliers ||..o{ purchase_orders : supplies
+    purchase_orders ||..o{ purchase_order_lines : contains
+    purchase_order_lines ||..o{ goods_receipts : receives
+    sessions ||..o{ invoices : owns
+    suppliers |o..o{ invoices : "verified supplier"
+    purchase_orders |o..o{ invoices : "verified order"
+    invoices ||..o{ invoice_lines : contains
+    purchase_order_lines |o..o{ invoice_lines : "verified order line"
+    invoices ||..o| investigations : "has investigation"
+    invoices ||..o{ audit_events : records
+    invoices ||--o| processing_jobs : "has processing job"
+    suppliers ||..o{ emails : "has correspondence"
+    purchase_orders |o..o{ emails : "known order"
+
+    suppliers {
+        string id PK
+        string vat_id UK
+    }
+    purchase_orders {
+        string id PK
+        string supplier_id FK
+        string po_number UK
+    }
+    purchase_order_lines {
+        string id PK
+        string purchase_order_id FK
+        string line_reference
+    }
+    goods_receipts {
+        string id PK
+        string purchase_order_line_id FK
+    }
+    sessions {
+        string id PK
+    }
+    invoices {
+        string id PK
+        string session_id FK
+        string supplier_id FK
+        string purchase_order_id FK
+        string invoice_number
+        enum validation_status
+        enum approval_status
+        jsonb additional_charges
+    }
+    invoice_lines {
+        string id PK
+        string invoice_id FK
+        string purchase_order_line_id FK
+        string po_line_reference
+    }
+    investigations {
+        string id PK
+        string invoice_id FK, UK
+        enum status
+    }
+    audit_events {
+        integer id PK
+        string invoice_id FK
+    }
+    processing_jobs {
+        string invoice_id PK, FK
+        enum job_type
+        enum status
+    }
+    emails {
+        string id PK
+        string supplier_id FK
+        string purchase_order_id FK
+        string thread_id
+    }
+    gemini_usage {
+        integer id PK
+    }
+```
+
 ## Relationships and keys
 All `id` attributes are primary keys; ProcessingJob instead uses `invoice_id` as its primary key and FK. Internal IDs are distinct from business references. Physical tables use snake_case plural names, retaining existing `gemini_usage`.
 
