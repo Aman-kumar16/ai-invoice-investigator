@@ -2,10 +2,13 @@
 
 import os
 
+import httpx
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 
-from .gemini_budget import reserve_request
+from ..extraction.errors import ExtractionDeferred, ExtractionError, TransientExtractionError
+from .gemini_budget import GeminiDailyLimit, GeminiLimitReached, GeminiMinuteLimit, reserve_request
+from .storage import retry_after
 
 
 def model_name() -> str:
@@ -17,6 +20,32 @@ def generate_content(
 ) -> types.GenerateContentResponse:
     reserve_request()
     return provider.models.generate_content(model=model, contents=contents, config=config)
+
+
+def generate_v1(
+    provider: genai.Client, *, contents: types.ContentListUnion, config: types.GenerateContentConfig
+) -> types.GenerateContentResponse:
+    try:
+        reserve_request(v1=True)
+        return provider.models.generate_content(
+            model=model_name(), contents=contents, config=config
+        )
+    except (GeminiDailyLimit, GeminiMinuteLimit) as exc:
+        raise ExtractionDeferred(exc.retry_at) from None
+    except GeminiLimitReached as exc:
+        raise ExtractionError(str(exc)) from None
+    except httpx.TransportError:
+        raise TransientExtractionError("Gemini is temporarily unavailable.") from None
+    except errors.APIError as exc:
+        if exc.code in (408, 429) or isinstance(exc, errors.ServerError):
+            headers = getattr(getattr(exc, "response", None), "headers", None) or {}
+            raise TransientExtractionError(
+                "Gemini is temporarily unavailable.",
+                retry_at=retry_after(headers.get("Retry-After")),
+            ) from None
+        raise ExtractionError("Gemini rejected the request.") from None
+    except (ValueError, TypeError):
+        raise ExtractionError("Gemini configuration or request is invalid.") from None
 
 
 def client(key: str, timeout_ms: int) -> genai.Client:

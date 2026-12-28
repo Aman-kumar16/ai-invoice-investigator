@@ -9,6 +9,7 @@ RUN uv sync --frozen --no-dev --no-editable
 COPY backend/migrations ./migrations
 COPY backend/migrations_v1 ./migrations_v1
 COPY backend/alembic.ini backend/alembic-v1.ini ./
+COPY evals/datasets/development/sample_catalogue.json ./
 RUN mkdir -p /app/samples
 COPY evals/legacy-v0.6/inputs/invoice.pdf /app/samples/invoice.pdf
 COPY evals/legacy-v0.6/inputs/DEV-PRICE-A.json evals/legacy-v0.6/inputs/DEV-PRICE-B.json evals/legacy-v0.6/inputs/DEV-CHAIN-01.json /app/samples/

@@ -65,3 +65,9 @@ class InvoiceData(_Fields):
     # Older saved invoices have no adjustment fields.
     charges: list[Charge] = Field(default_factory=list)
     adjustments_need_review: bool = False
+
+
+class V1InvoiceData(InvoiceData):
+    """Transient extraction fields used when reconciling invoice-level charges."""
+
+    charge_vat_rates: list[Amount] = Field(default_factory=list)

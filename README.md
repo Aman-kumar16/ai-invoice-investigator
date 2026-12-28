@@ -11,7 +11,7 @@ A buyer-side demo for German business-to-business invoices. Version 0.6 covers s
 5. Open the [evaluation results](docs/DEVELOPMENT_RESULTS.md) for measured Gemini outcomes and limits. The [evaluation strategy](docs/EVALUATION.md) explains scoring and known gaps.
 6. Use the [deployment guide](docs/DEPLOYMENT.md) to understand the live setup, checks and rollback.
 
-The original scope and design are in the [Product Requirements Document](docs/Project-03-PRD-v0.2.docx) and [architecture baseline](docs/Project-03-Architecture-v0.3.docx). Use the root checkout on `main` for current project documentation. Local Git worktrees under `.tools/` reflect their checked-out branches.
+The [V1 product requirements](docs/PRD.md), [technical specification](docs/SPEC.md) and [architecture](docs/ARCHITECTURE.md) describe the current backend. Use the [V1 runbook](docs/V1_DATABASE_RUNBOOK.md) to start it locally. The frontend still uses the Version 0.6 workflow.
 
 ## Run locally
 
