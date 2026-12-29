@@ -1,73 +1,54 @@
-# V1 application architecture
+# V1 architecture
 
-This is the maintained V1 architecture. The original [v0.3 architecture baseline](Project-03-Architecture-v0.3.docx) remains historical.
-
-## Web client
-
-The React client routes the invoice register, sample selection, invoice details, and procurement views within one workbench. Record identifiers and browsing filters appear in the URL so reviewers can reopen a view. Request modules consume the Version 1 (V1) application programming interface (API) through the same-origin proxy. Only the server-issued session cookie establishes access to private invoice data.
-
-The client polls active jobs and refreshes persisted state after a successful command. It uses server-provided eligibility to present review actions and displays any conflict returned at commit time. The server verifies invoice document access before returning the Portable Document Format (PDF) bytes. Preview uses a temporary browser URL that is revoked when the selection or dialog closes.
-
-The goods receipt screen resolves order and supplier labels through the existing procurement reads. It requests lines per purchase order because each receipt identifies a purchase order line and the API has no bulk order-line read. This fits the seeded V1 corpus.
-
-## Backend modules
-
-| Module | Responsibility |
-|---|---|
-| `api` | FastAPI contracts, anonymous session scope, request validation, and error mapping. |
-| `invoices` | Catalogue, intake, persisted reads, deterministic validation, and shared reservation queries. |
-| `procurement` | Read-only queries for shared business records. |
-| `jobs/queue.py` | PostgreSQL job claims, retries, stage changes and completion. The V1 worker dispatches by job type. |
-| `investigation` | Eligibility, provider orchestration, bounded read-only tools, and citation validation. |
-| `review/decisions.py` | Human approval policy, billing recheck, and final decisions with audit events. |
-| `db/v1` and `infrastructure` | V1 models, migration and seed contracts, private storage, Gemini request budgeting and provider calls. |
-
-## Investigation
+The browser uses one origin for the workbench and API. PostgreSQL holds the business records and the job queue. The API and worker share a backend image and start as separate processes.
 
 ```mermaid
-sequenceDiagram
-    actor Reviewer
-    participant API as FastAPI
-    participant DB as PostgreSQL
-    participant Worker
-    participant Tools as Read-only SQL tools
-    participant Gemini
-    Reviewer->>API: POST /invoices/{id}/investigate
-    API->>DB: Verify eligibility, create investigation, reuse job
-    API-->>Reviewer: 202 Accepted
-    Worker->>DB: Claim investigation with unique token
-    Worker->>Tools: Retrieve direct evidence
-    loop Until evidence is sufficient or search budget is spent
-        Worker->>Gemini: Evidence and read-only tool declarations
-        Gemini-->>Worker: Optional tool calls
-        Worker->>Tools: Validate, deduplicate and execute scoped lookup
-    end
-    Worker->>Gemini: Final synthesis with retrieved evidence
-    Gemini-->>Worker: Structured response
-    Worker->>DB: Verify citations and persist result for current claim
-    Reviewer->>API: GET /invoices/{id}
-    API-->>Reviewer: Persisted investigation and job state
+flowchart LR
+    Browser -->|"UI and /api"| Web["Vite locally or Nginx release build"]
+    Web --> API["FastAPI V1"]
+    API --> DB[("PostgreSQL")]
+    API --> Storage["Private Supabase Storage"]
+    Worker["Python V1 worker"] --> DB
+    Worker --> Storage
+    Worker --> Gemini["Gemini API"]
 ```
 
-Tool retrieval uses short read-only transactions. Invoice history queries always take the session from the claimed invoice. Emails are limited to the verified supplier, and excerpts are untrusted data. The worker copies supporting excerpts from actual records and verifies citations before persisting model explanations. Model calls use the shared Gemini quota and occur outside write transactions.
+## Responsibilities and source paths
 
-## Human review
+| Component | Responsibility |
+| --- | --- |
+| [React pages](../frontend/src/pages) | Sample preview, invoice register, validation, investigation, review, and procurement views. Uses typed V1 requests and polls active jobs. |
+| [V1 API](../backend/src/invoice_investigator/v1_main.py) | Routes, cookie-based session access, request validation, and error mapping. Creates jobs and serves authorized PDF bytes. |
+| [V1 worker](../backend/src/invoice_investigator/v1_worker.py) and [queue](../backend/src/invoice_investigator/jobs/queue.py) | Claims persisted work, releases the claim transaction before calling providers, and persists the outcome atomically. |
+| [Invoice modules](../backend/src/invoice_investigator/invoices) | Catalogue, submission, deterministic validation, and shared billing calculations. |
+| [Investigation](../backend/src/invoice_investigator/investigation) | Selects controlled evidence inputs, runs read-only tools, and verifies model citations. |
+| [Review](../backend/src/invoice_investigator/review/decisions.py) | Rechecks eligibility, records human actions and reasons, and writes the associated audit event. |
+
+## Design decisions
+
+- **PostgreSQL queue.** One row follows an invoice from extraction to optional investigation. Claims use row locks and a lease token. Work is ordered by availability and invoice creation time. The shared database also reserves Gemini capacity before each call.
+- **Short transactions.** Provider calls run outside job write transactions. Validation and approval lock the same session row before checking billing, which keeps concurrent submissions from reserving the same quantity.
+- **Separate verification from interpretation.** The validator reconciles claims deterministically. Gemini can follow references and explain discrepancies, while the API owns decisions. Unsupported citations remain unresolved.
+- **Session isolation.** The database stores a hash of the anonymous cookie token. The API sets the session scope per transaction for row-level security. The worker needs cross-session job access. The browser receives authorized PDF bytes through the API and previews them with a temporary object URL.
+- **Private Storage.** PostgreSQL stores the object key and filename. The backend retrieves the PDF using a server-side key. V1 session expiry blocks access, and cleanup of expired rows and file lifecycle are deferred.
+
+## Environments
 
 ```mermaid
-sequenceDiagram
-    actor Reviewer
-    participant API as FastAPI
-    participant Review as Human decisions
-    participant DB as PostgreSQL
-    Reviewer->>API: POST /invoices/{id}/decision
-    API->>Review: Authorized invoice, action and reason
-    Review->>DB: Lock session and refresh current invoice
-    opt Approve
-        Review->>DB: Check exception policy and current billing capacity
+flowchart LR
+    subgraph Local["Local Docker Compose"]
+        LV["Loopback :5173 Vite or Nginx"] --> LA["v1-api on :8000"]
+        LP["Loopback :8001 direct API"] --> LA
+        LA --> LD[("PostgreSQL 17 volume")]
+        LW["v1-worker"] --> LD
     end
-    Review->>DB: Apply state change and insert audit event
-    DB-->>API: Commit
-    API-->>Reviewer: Approval status
+    subgraph Target["Production target pending verification"]
+        PV["One HTTPS origin for UI and /api"] --> PA["V1 API with session-scoped role"]
+        PA --> PD[("Managed PostgreSQL")]
+        PW["V1 worker with dedicated role"] --> PD
+    end
 ```
 
-Validation completion and approval both take the same session row lock before computing reservations. Investigation queue transitions also serialize on the job row. Neither the model nor the tool modules can acquire a human decision.
+Both environments use private Supabase Storage and server-side Gemini access as shown above.
+
+[Invoice processing, investigation, and review diagrams](diagrams/workflows.md) · [Database relationships](DATABASE_SCHEMA.md) · [Deployment prerequisites](RUNBOOK.md#production-deployment)
