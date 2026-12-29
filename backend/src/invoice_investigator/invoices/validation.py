@@ -152,8 +152,14 @@ def validate(
             )
     current: dict[str, Decimal] = defaultdict(Decimal)
     for line in lines:
-        if line.po_line_reference and line.quantity is not None:
-            current[line.po_line_reference] += line.quantity
+        part = order_lines.get(line.po_line_reference or "")
+        if (
+            part is not None
+            and line.quantity is not None
+            and line.quantity > ZERO
+            and line.unit_of_measure == part.unit_of_measure
+        ):
+            current[part.line_reference] += line.quantity
 
     check("invoice_lines", bool(lines), "At least one invoice item line is required.")
     for line in lines:

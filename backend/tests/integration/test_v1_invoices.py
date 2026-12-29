@@ -245,6 +245,28 @@ def submit(client, sample_id):
     return f"/api/v1/invoices/{response.json()['invoice_id']}"
 
 
+@pytest.mark.parametrize(("quantity", "unit"), [("-2", "C62"), ("5", "KGM")])
+def test_invalid_sibling_quantity_cannot_change_cumulative_billing(invoice_client, quantity, unit):
+    # A bad line sharing a PO line reference cannot hide or inflate valid billed quantity.
+    from invoice_investigator.v1_worker import process_one
+
+    path = submit(invoice_client, "s01")
+    data = claims(SCENARIOS[0])
+    line = data.lines[0]
+    data.lines = [
+        line.model_copy(update={"quantity": "11", "net_amount": "1100"}),
+        line.model_copy(update={"quantity": quantity, "unit": unit}),
+    ]
+    assert process_one(read_pdf=lambda key: b"pdf", extract=lambda pdf: data)
+    findings = invoice_client.get(path).json()["validation_results"]
+    for code in ("ordered_quantity", "received_quantity"):
+        checks = [check for check in findings if check["check"] == code]
+        assert [(check["status"], check.get("actual")) for check in checks] == [
+            ("failed", "11"),
+            ("skipped", None),
+        ]
+
+
 def test_all_eleven_pdfs_and_session_billing(invoice_client, seeded):
     # Exercise all sample submissions with controlled model claims and actual PDF bytes.
     from invoice_investigator.v1_worker import process_one
