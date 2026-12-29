@@ -40,6 +40,7 @@ test("opens a sample preview before submitting it", async ({ page }) => {
     .first()
     .click();
   await page.getByRole("link", { name: /Three-way match/ }).click();
+  await expect(page.getByText("Compare a fully received order.")).toBeVisible();
   await expect(page.getByRole("alert")).toContainText(
     "Invoice PDF unavailable.",
   );

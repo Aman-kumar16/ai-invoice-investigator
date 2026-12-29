@@ -17,7 +17,7 @@ import {
 } from "../features/workbench/ui";
 import { useResource } from "../features/workbench/useResource";
 import { api } from "../lib/api/v1";
-import { amount, quantity } from "../lib/formatting/amount";
+import { amount, quantity, unitLabel } from "../lib/formatting/amount";
 
 export function PurchaseOrders() {
   const { params } = useLocation();
@@ -69,7 +69,7 @@ export function PurchaseOrders() {
               title="Purchase order register"
               headers={[
                 "Purchase order",
-                "Supplier",
+                "Supplier name",
                 "Issued",
                 "Currency",
                 "Status",
@@ -164,9 +164,10 @@ export function PurchaseOrderDetails({ id }: { id: string }) {
               <Table
                 title="Purchase order lines"
                 headers={[
-                  "Line",
+                  "Line reference",
                   "Item",
                   "Ordered quantity",
+                  "Unit",
                   "Unit price",
                   "Goods receipts",
                 ]}
@@ -175,9 +176,8 @@ export function PurchaseOrderDetails({ id }: { id: string }) {
                   <tr key={line.id}>
                     <th scope="row">{line.line_reference}</th>
                     <td>{line.item_name}</td>
-                    <td className="number">
-                      {quantity(line.quantity)} {line.unit_of_measure}
-                    </td>
+                    <td className="number">{quantity(line.quantity)}</td>
+                    <td>{unitLabel(line.unit_of_measure)}</td>
                     <td className="number">
                       {amount(line.unit_price, data.order.currency)}
                     </td>
@@ -204,9 +204,10 @@ export function PurchaseOrderDetails({ id }: { id: string }) {
               <Table
                 title="Receipts for this order"
                 headers={[
-                  "Receipt",
-                  "Order line",
+                  "Receipt ID",
+                  "PO line reference",
                   "Received quantity",
+                  "Unit",
                   "Received on",
                 ]}
               >
@@ -217,13 +218,11 @@ export function PurchaseOrderDetails({ id }: { id: string }) {
                   return (
                     <tr key={receipt.id}>
                       <th scope="row">{receipt.id}</th>
-                      <td>
-                        {line?.line_reference ?? receipt.purchase_order_line_id}
-                      </td>
+                      <td>{line?.line_reference ?? "?"}</td>
                       <td className="number">
-                        {quantity(receipt.received_quantity)}{" "}
-                        {line?.unit_of_measure}
+                        {quantity(receipt.received_quantity)}
                       </td>
+                      <td>{unitLabel(line?.unit_of_measure)}</td>
                       <td>
                         <DateValue value={receipt.received_date} />
                       </td>
@@ -283,12 +282,13 @@ export function GoodsReceipts() {
               <Table
                 title="Goods receipt register"
                 headers={[
-                  "Receipt",
+                  "Receipt ID",
                   "Purchase order",
-                  "Line",
+                  "PO line reference",
                   "Item",
-                  "Supplier",
+                  "Supplier name",
                   "Received quantity",
+                  "Unit",
                   "Received on",
                 ]}
               >
@@ -314,15 +314,13 @@ export function GoodsReceipts() {
                           "—"
                         )}
                       </td>
-                      <td>
-                        {line?.line_reference ?? receipt.purchase_order_line_id}
-                      </td>
+                      <td>{line?.line_reference ?? "?"}</td>
                       <td>{line?.item_name ?? "—"}</td>
                       <td>{supplier?.name ?? "—"}</td>
                       <td className="number">
-                        {quantity(receipt.received_quantity)}{" "}
-                        {line?.unit_of_measure}
+                        {quantity(receipt.received_quantity)}
                       </td>
+                      <td>{unitLabel(line?.unit_of_measure)}</td>
                       <td>
                         <DateValue value={receipt.received_date} />
                       </td>
@@ -341,7 +339,13 @@ export function GoodsReceipts() {
               </div>
               <Table
                 title="Order lines without receipts"
-                headers={["Purchase order", "Line", "Item", "Ordered quantity"]}
+                headers={[
+                  "Purchase order",
+                  "PO line reference",
+                  "Item",
+                  "Ordered quantity",
+                  "Unit",
+                ]}
               >
                 {missing.map((line) => (
                   <tr key={line.id}>
@@ -354,9 +358,8 @@ export function GoodsReceipts() {
                     </th>
                     <td>{line.line_reference}</td>
                     <td>{line.item_name}</td>
-                    <td className="number">
-                      {quantity(line.quantity)} {line.unit_of_measure}
-                    </td>
+                    <td className="number">{quantity(line.quantity)}</td>
+                    <td>{unitLabel(line.unit_of_measure)}</td>
                   </tr>
                 ))}
               </Table>
@@ -395,14 +398,18 @@ export function Suppliers() {
           {suppliers?.length ? (
             <Table
               title="Supplier directory"
-              headers={["Supplier", "VAT ID", "Address", "Purchase orders"]}
+              headers={[
+                "Supplier name",
+                "Supplier ID",
+                "VAT ID",
+                "Address",
+                "Purchase orders",
+              ]}
             >
               {suppliers.map((supplier) => (
                 <tr key={supplier.id}>
-                  <th scope="row">
-                    {supplier.name}
-                    <small className="cell-note">{supplier.id}</small>
-                  </th>
+                  <th scope="row">{supplier.name}</th>
+                  <td>{supplier.id}</td>
                   <td>{supplier.vat_id ?? "—"}</td>
                   <td>{supplier.address ?? "—"}</td>
                   <td>

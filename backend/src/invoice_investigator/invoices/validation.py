@@ -101,7 +101,13 @@ def validate(
         actual=invoice.po_number,
     )
     owns_order = (order.supplier_id == supplier.id) if order and supplier else None
-    check("purchase_order_ownership", owns_order, "The order must belong to the verified supplier.")
+    check(
+        "purchase_order_ownership",
+        owns_order,
+        "The order must belong to the verified supplier.",
+        expected=supplier.id if supplier else None,
+        actual=order.supplier_id if order else None,
+    )
     if not owns_order:
         order = None
     invoice.purchase_order_id = order.id if order else None
@@ -152,8 +158,14 @@ def validate(
             )
     current: dict[str, Decimal] = defaultdict(Decimal)
     for line in lines:
-        if line.po_line_reference and line.quantity is not None:
-            current[line.po_line_reference] += line.quantity
+        part = order_lines.get(line.po_line_reference or "")
+        if (
+            part is not None
+            and line.quantity is not None
+            and line.quantity > ZERO
+            and line.unit_of_measure == part.unit_of_measure
+        ):
+            current[part.line_reference] += line.quantity
 
     check("invoice_lines", bool(lines), "At least one invoice item line is required.")
     for line in lines:

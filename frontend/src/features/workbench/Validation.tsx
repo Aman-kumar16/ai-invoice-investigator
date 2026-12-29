@@ -1,9 +1,11 @@
 import { invoicePath, setParams, useLocation } from "../../app/location";
 import { type InvoiceDetail, type ValidationCheck } from "../../lib/api/v1";
-import { amount, quantity } from "../../lib/formatting/amount";
+import { amount, quantity, unitLabel } from "../../lib/formatting/amount";
 import { Empty, label, Status, Table } from "./ui";
 
 const checkNames: Record<string, string> = {
+  currency: "Invoice currency present",
+  currency_match: "Currency matches purchase order",
   supplier_vat_id: "Supplier VAT ID",
   purchase_order: "Purchase order reference",
   purchase_order_ownership: "Purchase order supplier",
@@ -37,6 +39,7 @@ const keyChecks = new Set([
   "ordered_quantity",
   "received_quantity",
   "duplicate_invoice",
+  "positive_quantity",
   ...moneyChecks,
 ]);
 const quantityChecks = new Set([
@@ -47,6 +50,154 @@ const quantityChecks = new Set([
 
 export function checkName(code: string) {
   return checkNames[code] ?? label(code);
+}
+
+const invoiceFields = [
+  "invoice_number",
+  "invoice_date",
+  "supplier_name",
+  "currency",
+  "net_amount",
+  "tax_amount",
+  "gross_amount",
+] as const;
+const lineFields = [
+  "po_line_reference",
+  "item_name",
+  "quantity",
+  "unit_of_measure",
+  "unit_price",
+  "net_amount",
+  "vat_rate",
+] as const;
+
+export function comparison(check: ValidationCheck, invoice: InvoiceDetail) {
+  const line = invoice.lines.find((item) => item.id === check.invoice_line_id);
+  const code = check.check;
+  const invoiceField = invoiceFields.find((field) => field === code);
+  const lineField = lineFields.find(
+    (field) => `line_${field}_present` === code,
+  );
+  if (invoiceField || lineField) {
+    const field = invoiceField ?? lineField;
+    const value = invoiceField
+      ? invoice[invoiceField]
+      : lineField
+        ? line?.[lineField]
+        : undefined;
+    return {
+      expected: "Present",
+      actual:
+        field === "unit_of_measure"
+          ? unitLabel(value)
+          : field === "net_amount" ||
+              field === "gross_amount" ||
+              field === "tax_amount" ||
+              field === "unit_price"
+            ? amount(value, invoice.currency)
+            : (value ?? "—"),
+    };
+  }
+  if (code === "invoice_lines")
+    return {
+      expected: "At least 1 line",
+      actual: String(invoice.lines.length),
+    };
+  if (code === "duplicate_invoice")
+    return {
+      expected: check.status === "skipped" ? "N/A" : "Unique invoice number",
+      actual:
+        check.status === "skipped"
+          ? "N/A"
+          : check.original_invoice_id
+            ? "Duplicate found"
+            : "No duplicate found",
+    };
+  if (code === "unexpected_charges" && check.actual == null)
+    return { expected: "No unexpected charges", actual: "None" };
+  const format = (value: string) =>
+    moneyChecks.has(code)
+      ? amount(value, invoice.currency)
+      : quantityChecks.has(code)
+        ? quantity(value)
+        : code === "unit_of_measure_match"
+          ? unitLabel(value)
+          : value;
+  const expected =
+    check.expected != null
+      ? format(check.expected)
+      : check.status === "skipped" || code === "extraction_warning"
+        ? "N/A"
+        : ((
+            {
+              supplier_vat_id: "VAT ID in supplier records",
+              purchase_order: "PO number in order records",
+              purchase_order_ownership:
+                invoice.supplier_id ?? "Verified supplier",
+              purchase_order_line: "Line reference on the purchase order",
+              positive_quantity: "Greater than 0",
+              unexpected_charges: "No unexpected charges",
+            } as Record<string, string>
+          )[code] ?? "—");
+  const actual =
+    check.actual != null
+      ? format(check.actual)
+      : code === "purchase_order_ownership" && check.status === "passed"
+        ? (invoice.supplier_id ?? "—")
+        : code === "purchase_order_ownership" && check.status === "failed"
+          ? "Different supplier"
+          : code === "extraction_warning" ||
+              (check.status === "skipped" &&
+                [
+                  "ordered_quantity",
+                  "received_quantity",
+                  "purchase_order_ownership",
+                ].includes(code))
+            ? "N/A"
+            : "—";
+  return { expected, actual };
+}
+
+function checkMessage(check: ValidationCheck, invoice: InvoiceDetail) {
+  if (check.status !== "skipped") return check.message;
+  switch (check.check) {
+    case "purchase_order_ownership":
+      return "A purchase order and a verified supplier are required to compare ownership.";
+    case "duplicate_invoice":
+      return "A verified supplier and invoice number are required to check for duplicates.";
+    case "currency_match":
+      return "The verified purchase order and invoice must both have a currency.";
+    case "purchase_order_line":
+      return "No verified purchase order is available for this line.";
+    case "item_match":
+      return "A matched purchase order line and invoice item description are required.";
+    case "unit_of_measure_match":
+      return "A matched purchase order line and invoice unit are required.";
+    case "unit_price":
+      return "A matched purchase order line, matching currencies and units, and an invoice price are required.";
+    case "positive_quantity":
+      return "The invoice line has no quantity.";
+    case "line_net":
+      return "Invoice line quantity, unit price, and net amount are required.";
+    case "ordered_quantity":
+    case "received_quantity":
+      return invoice.validation_results?.some(
+        (item) =>
+          item.check === "duplicate_invoice" && item.status === "failed",
+      )
+        ? check.message
+        : "A matched purchase order line, positive quantity, and compatible unit are required.";
+    case "invoice_net":
+      return "The invoice needs a stated net total and a net amount on every line.";
+    case "invoice_gross":
+      return "The invoice net, tax, and gross totals are required.";
+    case "invoice_tax":
+      return check.message.includes("charge")
+        ? check.message
+        : "The invoice tax total and each line’s net amount and VAT rate are required.";
+    default:
+      return check.message;
+  }
 }
 
 function References({ check }: { check: ValidationCheck }) {
@@ -86,6 +237,7 @@ function References({ check }: { check: ValidationCheck }) {
 }
 
 export function Validation({ invoice }: { invoice: InvoiceDetail }) {
+  const [expanded, setExpanded] = useState(false);
   const { path, params } = useLocation();
   const checks = invoice.validation_results ?? [];
   const failed = checks.filter((check) => check.status === "failed").length;
@@ -132,18 +284,27 @@ export function Validation({ invoice }: { invoice: InvoiceDetail }) {
                 <option value="skipped">Skipped</option>
               </select>
             </label>
+            {displayed.length > 5 && (
+              <button
+                className="button secondary"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? "Collapse checks" : "Expand checks"}
+              </button>
+            )}
           </div>
           {displayed.length ? (
             <Table
               title="Validation checks"
               headers={["Check", "Expected", "Actual", "Result"]}
+              limited={displayed.length > 5 && !expanded}
             >
               {displayed.map(({ check, index }) => {
                 const line = invoice.lines.find(
                   (item) => item.id === check.invoice_line_id,
                 );
-                const monetary = moneyChecks.has(check.check);
-                const quantitative = quantityChecks.has(check.check);
+                const { expected, actual } = comparison(check, invoice);
                 return (
                   <tr key={index} data-check-status={check.status}>
                     <th scope="row">
@@ -156,31 +317,13 @@ export function Validation({ invoice }: { invoice: InvoiceDetail }) {
                           {line.item_name && ` · ${line.item_name}`}
                         </small>
                       )}
-                      <p className="cell-note">{check.message}</p>
+                      <p className="cell-note">
+                        {checkMessage(check, invoice)}
+                      </p>
                       <References check={check} />
                     </th>
-                    <td
-                      className={
-                        monetary || quantitative ? "number" : undefined
-                      }
-                    >
-                      {monetary
-                        ? amount(check.expected, invoice.currency)
-                        : quantitative
-                          ? quantity(check.expected)
-                          : (check.expected ?? "—")}
-                    </td>
-                    <td
-                      className={
-                        monetary || quantitative ? "number" : undefined
-                      }
-                    >
-                      {monetary
-                        ? amount(check.actual, invoice.currency)
-                        : quantitative
-                          ? quantity(check.actual)
-                          : (check.actual ?? "—")}
-                    </td>
+                    <td>{expected}</td>
+                    <td>{actual}</td>
                     <td>
                       <Status value={check.status} />
                     </td>
@@ -204,3 +347,4 @@ export function Validation({ invoice }: { invoice: InvoiceDetail }) {
     </section>
   );
 }
+import { useState } from "react";

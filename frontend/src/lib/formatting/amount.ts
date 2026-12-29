@@ -3,17 +3,18 @@ export function amount(
   currency?: string | null,
 ) {
   if (!value) return "—";
-  if (
-    !currency ||
-    !/^[A-Z]{3}$/.test(currency) ||
-    !Number.isFinite(Number(value))
-  )
-    return value;
+  if (!Number.isFinite(Number(value))) return value;
   return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 8,
+    ...(currency && /^[A-Z]{3}$/.test(currency)
+      ? { style: "currency", currency }
+      : {}),
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(value as Intl.StringNumericLiteral);
+}
+
+export function unitLabel(code: string | null | undefined) {
+  return code === "C62" ? "pcs" : (code ?? "—");
 }
 
 const quantityFormat = new Intl.NumberFormat("en-GB", {

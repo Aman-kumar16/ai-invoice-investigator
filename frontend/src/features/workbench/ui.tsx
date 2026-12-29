@@ -137,16 +137,18 @@ export function Table({
   title,
   headers,
   children,
+  limited = false,
 }: {
   title: string;
   headers: string[];
   children: ReactNode;
+  limited?: boolean;
 }) {
   return (
     <>
       <p className="table-hint">Scroll to see more columns</p>
       <div
-        className="table-scroll"
+        className={limited ? "table-scroll limited-table" : "table-scroll"}
         tabIndex={0}
         role="region"
         aria-label={title}

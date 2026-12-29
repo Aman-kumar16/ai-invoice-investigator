@@ -21,7 +21,7 @@ def describe(db: Session, order: PurchaseOrder) -> Evidence:
     ).all()
     details = [
         f"Line {line.line_reference} (ID {line.id}): {line.item_name}, "
-        f"{line.quantity:f} {line.unit_of_measure} at {line.unit_price:f} {order.currency}."
+        f"{line.quantity:f} {line.unit_of_measure} at {line.unit_price:.2f} {order.currency}."
         for line in lines
     ]
     return Evidence(

@@ -111,6 +111,15 @@ export function Review({
             )}
           </>
         )}
+        {typeof latest?.details.reason === "string" &&
+          latest.details.reason && (
+            <div className="decision-reason">
+              <strong>
+                {escalated ? "Escalation reason" : "Decision reason"}
+              </strong>
+              <DecisionReason reason={latest.details.reason} />
+            </div>
+          )}
       </div>
       {pending && action && (
         <DecisionDialog
@@ -241,12 +250,28 @@ function DecisionDialog({
 }
 
 export function AuditHistory({ events }: { events: AuditEvent[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const limited = events.length > 5 && !expanded;
   return (
     <section className="panel" aria-labelledby="audit-heading">
       <div className="panel-heading">
         <h2 id="audit-heading">Audit history</h2>
+        {events.length > 5 && (
+          <button
+            className="button secondary"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Collapse history" : "Expand history"}
+          </button>
+        )}
       </div>
-      <div className="panel-body">
+      <div
+        className={limited ? "panel-body limited-audit" : "panel-body"}
+        tabIndex={limited ? 0 : undefined}
+        aria-label={limited ? "Scrollable audit entries" : undefined}
+        role={limited ? "region" : undefined}
+      >
         {events.length ? (
           <ol className="audit-list">
             {events
@@ -261,7 +286,7 @@ export function AuditHistory({ events }: { events: AuditEvent[] }) {
                     <DateValue value={event.created_at} />
                   </small>
                   {typeof event.details.reason === "string" && (
-                    <p>{event.details.reason}</p>
+                    <DecisionReason reason={event.details.reason} />
                   )}
                   {typeof event.details.status === "string" && (
                     <Status value={event.details.status} />
@@ -277,5 +302,26 @@ export function AuditHistory({ events }: { events: AuditEvent[] }) {
         )}
       </div>
     </section>
+  );
+}
+
+function DecisionReason({ reason }: { reason: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const long = reason.length > 180;
+  return (
+    <>
+      <p className="decision-reason">
+        {long && !expanded ? reason.slice(0, 180).trimEnd() + "…" : reason}
+      </p>
+      {long && (
+        <button
+          className="button secondary"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Show less" : "Show full reason"}
+        </button>
+      )}
+    </>
   );
 }

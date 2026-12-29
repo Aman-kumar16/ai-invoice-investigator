@@ -17,7 +17,7 @@ import { useResource } from "../features/workbench/useResource";
 import { Validation } from "../features/workbench/Validation";
 import { ApiError } from "../lib/api/client";
 import { api, jobActive, type InvoiceDetail } from "../lib/api/v1";
-import { amount, quantity } from "../lib/formatting/amount";
+import { amount, quantity, unitLabel } from "../lib/formatting/amount";
 
 const hasActiveJob = (invoice: InvoiceDetail) => jobActive(invoice.job?.status);
 
@@ -82,9 +82,10 @@ function InvoiceClaims({ invoice }: { invoice: InvoiceDetail }) {
         <Table
           title="Extracted invoice lines"
           headers={[
-            "Order line",
+            "PO line reference",
             "Item",
             "Quantity",
+            "Unit",
             "Unit price",
             "VAT rate",
             "Net amount",
@@ -94,9 +95,8 @@ function InvoiceClaims({ invoice }: { invoice: InvoiceDetail }) {
             <tr key={line.id}>
               <th scope="row">{line.po_line_reference ?? "—"}</th>
               <td>{line.item_name ?? "—"}</td>
-              <td className="number">
-                {quantity(line.quantity)} {line.unit_of_measure}
-              </td>
+              <td className="number">{quantity(line.quantity)}</td>
+              <td>{unitLabel(line.unit_of_measure)}</td>
               <td className="number">
                 {amount(line.unit_price, invoice.currency)}
               </td>
@@ -225,25 +225,19 @@ export function Invoice({ id }: { id: string }) {
           )}
           <div className="stack">
             {invoice.validation_results && <InvoiceClaims invoice={invoice} />}
-            <div className="detail-layout">
-              <div className="stack">
-                <Validation invoice={invoice} />
-                <Investigation
-                  invoice={invoice}
-                  busy={busy}
-                  onInvestigate={() => void run(api.investigate)}
-                />
-              </div>
-              <div className="stack">
-                <Review
-                  invoice={invoice}
-                  busy={busy}
-                  onUpdated={() => refresh(true)}
-                  onConflict={refresh}
-                />
-                <AuditHistory events={invoice.audit_events} />
-              </div>
-            </div>
+            <Validation invoice={invoice} />
+            <Investigation
+              invoice={invoice}
+              busy={busy}
+              onInvestigate={() => void run(api.investigate)}
+            />
+            <Review
+              invoice={invoice}
+              busy={busy}
+              onUpdated={() => refresh(true)}
+              onConflict={refresh}
+            />
+            <AuditHistory events={invoice.audit_events} />
           </div>
           {showPdf && (
             <Dialog
