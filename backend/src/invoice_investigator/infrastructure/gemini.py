@@ -1,5 +1,6 @@
 """Provider configuration shared by extraction and investigation."""
 
+import logging
 import os
 
 import httpx
@@ -9,6 +10,8 @@ from google.genai import errors, types
 from ..extraction.errors import ExtractionDeferred, ExtractionError, TransientExtractionError
 from .gemini_budget import GeminiDailyLimit, GeminiLimitReached, GeminiMinuteLimit, reserve_request
 from .storage import retry_after
+
+log = logging.getLogger(__name__)
 
 
 def model_name() -> str:
@@ -43,6 +46,12 @@ def generate_v1(
                 "Gemini is temporarily unavailable.",
                 retry_at=retry_after(headers.get("Retry-After")),
             ) from None
+        reason = (
+            "schema too complex"
+            if "too many states" in str(exc.message)
+            else "provider rejected request"
+        )
+        log.warning("Gemini request rejected: HTTP %s (%s)", exc.code, reason)
         raise ExtractionError("Gemini rejected the request.") from None
     except (ValueError, TypeError):
         raise ExtractionError("Gemini configuration or request is invalid.") from None

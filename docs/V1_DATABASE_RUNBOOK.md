@@ -44,6 +44,8 @@ V1 uses a five-minute lease and four attempts including the initial attempt. A t
 
 Set `GEMINI_INVESTIGATION_MAX_CALLS` to an integer from 1 to 3, with 3 as the default. The last call synthesizes findings. A technical retry or quota deferral restarts that investigation's retrieval, and the shared request budget still counts every Gemini request already made. No manual continuation is available.
 
+To follow Gemini request failures, run `docker compose -p investigator-v1-scenarios logs --tail 100 -f v1-worker`. Replace the project name if you used a different one. The worker logs the HTTP status and identifies schema complexity rejections. Prompts, invoice evidence, and credentials are excluded from these messages.
+
 ## Run database checks
 
 Set `TEST_DATABASE_URL` to a disposable PostgreSQL instance and run `uv run pytest -q tests/integration/test_v1_database.py` from `backend/`. The suite creates isolated schemas and temporary roles. The test database role must be able to create schemas and roles and switch to the temporary roles it creates.
