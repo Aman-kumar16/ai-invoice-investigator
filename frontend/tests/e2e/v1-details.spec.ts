@@ -65,6 +65,80 @@ const detail: Detail = {
   },
 };
 
+// Coverage for the filter defaults, scroll controls, and recorded decision reasons.
+test("keeps completeness in all checks and expands long review content", async ({
+  page,
+}) => {
+  const invoice = structuredClone(detail);
+  invoice.validation_results = [
+    { check: "currency", status: "passed", message: "Currency is required." },
+    ...Array.from({ length: 6 }, () => ({
+      check: "currency_match",
+      status: "passed",
+      message: "Currencies match.",
+      expected: "EUR",
+      actual: "EUR",
+    })),
+    { check: "purchase_order_line", status: "skipped", message: "Skipped." },
+  ];
+  invoice.validation_status = "matched";
+  invoice.approval_status = "approved";
+  invoice.audit_events = Array.from({ length: 6 }, (_, id) => ({
+    id,
+    event_type: id === 5 ? "decision_approved" : "submitted",
+    created_at: now,
+    details:
+      id === 5
+        ? { reason: "Approved after review. ".repeat(20) + "End of reason." }
+        : {},
+  }));
+  await page.route("**/api/v1/invoices/*", (route) =>
+    route.fulfill({ json: invoice }),
+  );
+  await page.goto("/#/invoices/invoice-105");
+  const validation = page.getByRole("region", {
+    name: "Validation",
+    exact: true,
+  });
+  const review = page.getByRole("region", { name: "Human Review" });
+  await expect(validation.getByRole("combobox")).toHaveValue("key");
+  await expect(validation.getByText("Invoice currency present")).toHaveCount(0);
+  await expect(
+    validation.getByRole("button", { name: "Expand checks" }),
+  ).toBeVisible();
+  await validation.getByRole("button", { name: "Expand checks" }).click();
+  await expect(
+    validation.getByRole("button", { name: "Collapse checks" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await validation.getByRole("combobox").selectOption("all");
+  await expect(
+    validation.getByRole("row", {
+      name: /Invoice currency present.*Present.*EUR/,
+    }),
+  ).toBeVisible();
+  await validation.getByRole("combobox").selectOption("skipped");
+  await expect(
+    validation.getByRole("row", {
+      name: /No verified purchase order.*N\/A.*—.*Skipped/,
+    }),
+  ).toBeVisible();
+  await expect(
+    review.getByText("End of reason.", { exact: false }),
+  ).toHaveCount(0);
+  await review.getByRole("button", { name: "Show full reason" }).click();
+  await expect(
+    review.getByText("End of reason.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    review.getByRole("button", { name: "Approve invoice" }),
+  ).toHaveCount(0);
+  const audit = page.getByRole("region", { name: "Audit history" });
+  await audit.getByRole("button", { name: "Expand history" }).click();
+  await expect(
+    audit.getByRole("button", { name: "Collapse history" }),
+  ).toHaveAttribute("aria-expanded", "true");
+});
+
 // Inspect evidence, record a justified decision, and verify persisted final review.
 test("requires investigation, lets the reviewer inspect an excerpt, and records the reason", async ({
   page,
