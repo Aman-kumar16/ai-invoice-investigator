@@ -4,7 +4,7 @@ import { invoicePath, orderPath } from "../../app/location";
 import type { Evidence, InvoiceDetail } from "../../lib/api/v1";
 import { Dialog } from "./Dialog";
 import { DateValue, Status } from "./ui";
-import { checkName } from "./Validation";
+import { checkName, comparison } from "./Validation";
 
 export function Investigation({
   invoice,
@@ -17,6 +17,9 @@ export function Investigation({
 }) {
   const [selected, setSelected] = useState<Evidence>();
   const result = invoice.investigation;
+  const discrepancies =
+    invoice.validation_results?.filter((check) => check.status === "failed") ??
+    [];
   const cited = new Set(
     result?.findings.flatMap((finding) => finding.evidence_refs),
   );
@@ -74,47 +77,66 @@ export function Investigation({
               const recommendation = result.recommendations.find(
                 (item) => item.discrepancy_id === finding.discrepancy_id,
               );
+              const discrepancy = discrepancies[finding.discrepancy_id - 1];
+              const values =
+                discrepancy?.check === finding.check &&
+                (discrepancy.expected != null || discrepancy.actual != null)
+                  ? comparison(discrepancy, invoice)
+                  : undefined;
               return (
                 <article className="finding" key={finding.discrepancy_id}>
                   <h3>{checkName(finding.check)}</h3>
-                  <p>{finding.explanation}</p>
+                  <p>{values ? discrepancy.message : finding.explanation}</p>
+                  {values && (
+                    <dl className="fact-grid">
+                      <div>
+                        <dt>Expected</dt>
+                        <dd>{values.expected}</dd>
+                      </div>
+                      <div>
+                        <dt>Actual</dt>
+                        <dd>{values.actual}</dd>
+                      </div>
+                    </dl>
+                  )}
                   {finding.interpretation &&
                     finding.interpretation !== finding.explanation && (
                       <p>{finding.interpretation}</p>
                     )}
-                  <div className="evidence-links">
-                    {finding.evidence_refs.length ? (
-                      finding.evidence_refs.map((reference) => {
-                        const evidence = result.evidence.find(
-                          (item) => item.ref === reference,
-                        );
-                        return evidence ? (
-                          <button
-                            className="button secondary"
-                            key={reference}
-                            onClick={() => setSelected(evidence)}
-                          >
-                            {reference}
-                          </button>
-                        ) : (
-                          <span key={reference}>
-                            {reference} (excerpt unavailable)
-                          </span>
-                        );
-                      })
-                    ) : (
-                      <p>
-                        No supporting excerpt was verified for this finding.
-                      </p>
-                    )}
-                  </div>
-                  {recommendation && (
+                  {!!finding.evidence_refs.length && (
+                    <div className="source-list">
+                      <h4>Sources</h4>
+                      <div className="evidence-links">
+                        {finding.evidence_refs.map((reference) => {
+                          const evidence = result.evidence.find(
+                            (item) => item.ref === reference,
+                          );
+                          return evidence ? (
+                            <button
+                              className="button secondary"
+                              key={reference}
+                              onClick={() => setSelected(evidence)}
+                            >
+                              {reference}
+                            </button>
+                          ) : (
+                            <span key={reference}>
+                              {reference} (excerpt unavailable)
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {recommendation?.action && (
                     <div className="recommendation">
                       <h4>Recommended next step</h4>
                       <p>
                         <strong>{recommendation.action}</strong>
                       </p>
-                      <p>{recommendation.reasoning}</p>
+                      {recommendation.reasoning && (
+                        <p>{recommendation.reasoning}</p>
+                      )}
                     </div>
                   )}
                   <FindingNotes
@@ -139,7 +161,7 @@ export function Investigation({
           !result.findings.length && <p>No findings were recorded.</p>}
         {!!otherEvidence.length && (
           <details className="retrieved-evidence">
-            <summary>Other retrieved records ({otherEvidence.length})</summary>
+            <summary>Other sources ({otherEvidence.length})</summary>
             <div className="evidence-links">
               {otherEvidence.map((evidence) => (
                 <button
