@@ -174,6 +174,7 @@ def test_adaptive_investigation_approves_only_by_human(invoice_client, monkeypat
     assert len(sent) == 3
     assert "MSG-401" in str(sent[0]["contents"])
     assert "MSG-403" not in str(sent[0]["contents"])
+    assert "800.00 EUR" in str(sent[0]["contents"])
     assert quote in sent[-1]["contents"]
     assert not sent[-1]["config"].tools
     detail = invoice_client.get(path).json()
