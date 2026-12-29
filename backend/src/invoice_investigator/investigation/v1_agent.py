@@ -71,6 +71,24 @@ class Synthesis(BaseModel):
     findings: list[FindingDraft] = Field(max_length=40)
 
 
+def synthesis_response_schema() -> dict:
+    schema = Synthesis.model_json_schema()
+
+    def remove_length_constraints(node):
+        if isinstance(node, dict):
+            for key in ("minLength", "maxLength", "minItems", "maxItems"):
+                node.pop(key, None)
+            for item in node.values():
+                remove_length_constraints(item)
+        elif isinstance(node, list):
+            for item in node:
+                remove_length_constraints(item)
+
+    # Gemini's decoder rejects the nested bounds. Synthesis still enforces them locally.
+    remove_length_constraints(schema)
+    return schema
+
+
 def _read_db() -> Session:
     db = Session(engine())
     try:
@@ -324,7 +342,7 @@ def investigate(invoice_id: str) -> Result:
                 config=types.GenerateContentConfig(
                     system_instruction=INSTRUCTIONS,
                     response_mime_type="application/json",
-                    response_json_schema=Synthesis.model_json_schema(),
+                    response_json_schema=synthesis_response_schema(),
                     max_output_tokens=4096,
                 ),
             )
