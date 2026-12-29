@@ -1,2 +1,2 @@
-src/lib/api/api.generated.ts
+src/lib/api/v1.generated.ts
 package-lock.json

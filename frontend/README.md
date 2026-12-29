@@ -1,10 +1,24 @@
-# Invoice Investigator web client
+# AI Invoice Investigator web client
 
-React, TypeScript, Vite and Tailwind CSS. Use Node.js 24 and run `npm ci` in this directory.
+Use Node.js 24 and run `npm ci` in this directory. The client uses React, TypeScript, Vite, and a shared stylesheet for the forest-green workbench. It reaches the Version 1 (V1) application programming interface (API) through a same-origin proxy.
 
-- `npm run dev` starts the development server on port 5173. The server proxies `/api` to `http://127.0.0.1:8000`. Set `API_TARGET` on the server for another local backend address. Keep credentials outside the web client.
-- `npm run api:types` regenerates the TypeScript models from a running FastAPI server on localhost port 8000. Commit the generated file alongside contract changes.
-- Run `npm run format:check`, `npm run lint`, `npm test` and `npm run build` before submitting changes.
-- Run `npx playwright install chromium` then `npm run test:e2e` to test the upload and details flow against mocked responses. An installed Edge browser can be used instead by setting `BROWSER_CHANNEL=msedge`.
+- `npm run dev` starts the client on port 5173 and proxies `/api` to `http://127.0.0.1:8001`. Set `API_TARGET` on the Vite server to use a different local API.
+- `npm run api:types` generates TypeScript types from the V1 OpenAPI schema on port 8001. Commit the generated file with relevant API changes.
+- `npm run format:check`, `npm run lint`, `npm test`, and `npm run build` exercise the frontend checks.
+- Run `npx playwright install chromium` and `npm run test:e2e` to verify workflows against controlled HTTP responses. Use `BROWSER_CHANNEL=msedge` to run with an installed Microsoft Edge browser.
 
-The client waits for the initial register request to establish a browser session before enabling submissions. Refreshes run more frequently while processing is underway. The server enforces file eligibility and session ownership. The two samples share a single invoice. Their procurement evidence differs for later investigation milestones.
+## Verify the seeded V1 stack in a browser
+
+From `backend/`, run the browser fixture with `TEST_DATABASE_URL` set to a disposable PostgreSQL instance. The fixture creates a temporary schema, seeds procurement, uses the 11 local Portable Document Format (PDF) files, and supplies controlled extraction and Gemini responses. FastAPI, validation, investigation retrieval, job processing, review policy, sessions, and audit events run normally.
+
+```sh
+uv run python -m tests.integration.browser_v1
+```
+
+In another terminal, from `frontend/`, run:
+
+```sh
+V1_BROWSER_CHECK=1 API_TARGET=http://127.0.0.1:8017 npm run test:e2e
+```
+
+Set `V1_SCREENSHOT_DIR=../docs/screenshots/v1` to regenerate the [verification screenshots](../docs/screenshots/v1). The browser fixture checks the frontend and backend integration with controlled external responses. Live Supabase Storage and Gemini verification is a separate exercise that uses the server configuration in the [runbook](../docs/V1_DATABASE_RUNBOOK.md).

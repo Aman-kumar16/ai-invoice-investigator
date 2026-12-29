@@ -47,6 +47,33 @@ services:
       - ./evals/datasets/development/seed:/fixtures:ro
       - ./evals/legacy-v0.6/seed:/legacy-fixtures:ro
 
+  v1-api:
+    <<: *backend
+    profiles: [v1]
+    command: ["sh", "-ec", "alembic -c alembic-v1.ini current --check-heads && exec uvicorn invoice_investigator.v1_main:app --host 0.0.0.0 --port 8000"]
+    environment:
+      <<: *common
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      INVOICE_STORAGE_BUCKET: ${INVOICE_STORAGE_BUCKET:-}
+    ports:
+      - "127.0.0.1:${V1_API_PORT:-8001}:8000"
+
+  v1-worker:
+    <<: *backend
+    profiles: [v1]
+    command: ["sh", "-ec", "alembic -c alembic-v1.ini current --check-heads && exec python -m invoice_investigator.v1_worker"]
+    environment:
+      <<: *common
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      INVOICE_STORAGE_BUCKET: ${INVOICE_STORAGE_BUCKET:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_INVESTIGATION_MAX_CALLS: ${GEMINI_INVESTIGATION_MAX_CALLS:-3}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_DAILY_REQUEST_LIMIT: ${GEMINI_DAILY_REQUEST_LIMIT:-200}
+      GEMINI_MINUTE_REQUEST_LIMIT: ${GEMINI_MINUTE_REQUEST_LIMIT:-12}
+
   worker:
     mem_limit: 768m
     restart: on-failure:3
@@ -66,13 +93,14 @@ services:
 
   frontend:
     build: ./frontend
+    profiles: [v1]
     environment:
-      API_TARGET: http://api:8000
+      API_TARGET: http://v1-api:8000
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:5173"
     depends_on:
-      api:
-        condition: service_healthy
+      v1-api:
+        condition: service_started
 
 volumes:
   pgdata:

@@ -260,6 +260,7 @@ class ProcessingJob(Base):
     attempts: Mapped[int] = mapped_column(server_default="0")
     available_at: Mapped[datetime] = mapped_column(server_default=func.now())
     error: Mapped[str | None]
+    claim_token: Mapped[str | None]
 
 
 class GeminiUsage(Base):

@@ -9,6 +9,7 @@ backend/tests
 backend/.venv
 backend/.pytest_cache
 evals/datasets
+!evals/datasets/development/sample_catalogue.json
 evals/legacy-v0.6/expected
 evals/legacy-v0.6/seed
 evals/legacy-v0.6/inputs/*

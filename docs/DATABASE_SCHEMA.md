@@ -13,7 +13,7 @@ Investigation(id, invoice_id, status, findings, evidence, recommendation, resolu
 AuditEvent(id, invoice_id, event_type, details, created_at)
 Email(id, thread_id, supplier_id, purchase_order_id, sender, recipient, subject, body, sent_at)
 Session(id, created_at, expires_at, last_served_at)
-ProcessingJob(invoice_id, job_type, status, attempts, available_at, error)
+ProcessingJob(invoice_id, job_type, status, attempts, available_at, error, claim_token)
 GeminiUsage(id, day, daily_count, recent_requests)
 ```
 
@@ -87,6 +87,7 @@ erDiagram
         string invoice_id PK, FK
         enum job_type
         enum status
+        string claim_token "nullable"
     }
     emails {
         string id PK
@@ -122,7 +123,7 @@ All `id` attributes are primary keys; ProcessingJob instead uses `invoice_id` as
 - Required parent links are non-null except those explicitly marked nullable. Invoice extracted claims can be null before extraction or when absent; verified links stay null until established. Ensure matched PO belongs to matched supplier and matched PO line belongs to matched PO. Known email PO must belong to its supplier.
 - `thread_id` groups email messages; no separate thread entity. `sent_at` is a timestamp. Preserve decimal precision for monetary amounts and quantities; never use floating point for money. Business dates are dates, system timestamps UTC.
 - Invoice `additional_charges`: JSONB, NOT NULL, default `[]`; array of objects containing `description` and decimal monetary `amount` (net, in invoice currency). Example: `[{"description":"Shipping","amount":75.00}]`. No separate table.
-- Invoice `validation_results`, investigation `evidence` and audit `details` are structured data; exact contracts pending. Findings and recommendation preserve AI conclusions separately from source references and human resolution. Resolution fields nullable until resolved.
+- Invoice `validation_results` and investigation `evidence` are JSONB arrays. Investigation `findings` and `recommendation` store serialized JSON objects in the existing text columns. Findings include discrepancy, citation references, limitations, contradictions and unresolved questions. Decision audit events store the reason in JSONB `details`. Resolution fields remain nullable until resolved.
 - Invoice PDF path is an object key in a private Supabase bucket, not a local filesystem path or permanent public URL.
 ## Lifecycle enums
 Use Python string enums and database enum or CHECK constraints for the following allowed values. Do not introduce additional states without agreement.
@@ -138,9 +139,9 @@ Use Python string enums and database enum or CHECK constraints for the following
 
 The job type is required and defaults to `invoice_processing` for extraction and validation. When an investigation is requested, the workflow reuses the same row for `investigation`, which performs AI evidence retrieval and investigation.
 
-When technical retries are exhausted, the workflow marks the job and its associated phase as `failed`. For `invoice_processing` this is `Invoice.validation_status`. For `investigation` it is `Investigation.status`. Technical error details are stored exclusively in `ProcessingJob.error`. Manual retry requeues the job and resets its retry counter. The application will implement these transitions in the workflow increment.
+When technical retries are exhausted, the workflow marks the job and its associated phase as `failed`. For `invoice_processing` this is `Invoice.validation_status`. For `investigation` it is `Investigation.status`. Technical error details are stored exclusively in `ProcessingJob.error`. Manual retry resets the failed phase to pending, requeues the job and resets its retry counter. Revision `v1_0005` adds a nullable claim token to distinguish each worker lease, including across stage changes and retry-counter resets. Investigation and review use the existing schema.
 
-Audit event types and exact JSON contracts remain to be defined.
+Human decisions use `decision_approved`, `decision_rejected` and `decision_escalated` audit events. The decision, resolution fields and event are committed in the same transaction.
 
 ## Seed and reset notes
 - Load suppliers, purchase_orders, purchase_order_lines, goods_receipts, emails in that order. Stable internal seed IDs; valid references. Fresh business references are allowed; new PDFs must agree with the new seed.

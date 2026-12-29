@@ -15,3 +15,13 @@ export function amount(
     maximumFractionDigits: 8,
   }).format(value as Intl.StringNumericLiteral);
 }
+
+const quantityFormat = new Intl.NumberFormat("en-GB", {
+  maximumFractionDigits: 8,
+});
+
+export function quantity(value: string | null | undefined) {
+  return value == null
+    ? "—"
+    : quantityFormat.format(value as Intl.StringNumericLiteral);
+}

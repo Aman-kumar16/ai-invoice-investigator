@@ -1,6 +1,7 @@
 """Extract a single structured invoice attachment or process bounded text via Gemini."""
 
 import os
+from collections.abc import Callable
 from io import BytesIO
 
 import httpx
@@ -8,9 +9,13 @@ from google.genai import errors, types
 from pypdf import PageObject, PdfReader
 from pypdf.errors import PyPdfError
 
-from ..infrastructure import gemini
-from ..infrastructure.gemini_budget import GeminiLimitReached, GeminiMinuteLimit
-from ..invoices.schemas import Charge, InvoiceData
+from ..infrastructure import gemini, storage
+from ..infrastructure.gemini_budget import (
+    GeminiDailyLimit,
+    GeminiLimitReached,
+    GeminiMinuteLimit,
+)
+from ..invoices.schemas import Amount, Charge, InvoiceData, V1InvoiceData
 from .errors import ExtractionDeferred, ExtractionError, TransientExtractionError
 from .xml import parse_xml
 
@@ -33,35 +38,58 @@ class _Transcription(InvoiceData):
     adjustments_need_review: bool
 
 
-def _model_invoice(text: str) -> InvoiceData:
+class _V1Transcription(V1InvoiceData):
+    charges: list[Charge]
+    charge_vat_rates: list[Amount]
+    adjustments_need_review: bool
+
+
+def _model_invoice(text: str, *, v1: bool = False) -> InvoiceData:
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise ExtractionError("Text PDF extraction requires a configured Gemini API key.")
     try:
         # Keep retries under worker control and never expose provider payloads to clients.
+        schema = _V1Transcription if v1 else _Transcription
         with gemini.client(key, 30000) as client:
-            response = gemini.generate_content(
-                client,
-                model=gemini.model_name(),
-                contents=text,
-                config=types.GenerateContentConfig(
-                    system_instruction=_INSTRUCTIONS,
-                    response_mime_type="application/json",
-                    response_json_schema=_Transcription.model_json_schema(),
-                    max_output_tokens=8192,
+            config = types.GenerateContentConfig(
+                system_instruction=_INSTRUCTIONS
+                + (
+                    "\nTranscribe the printed supplier VAT ID and the explicit PO line reference; "
+                    "never substitute an invoice row position for a PO line reference. "
+                    "For each charge, return its expressly stated VAT rate in charge_vat_rates "
+                    "in the same order, or null if ambiguous or unstated."
+                    if v1
+                    else ""
                 ),
+                response_mime_type="application/json",
+                response_json_schema=schema.model_json_schema(),
+                max_output_tokens=8192,
             )
-        return _Transcription.model_validate_json(response.text or "")
-    except GeminiMinuteLimit as exc:
+            if v1:
+                response = gemini.generate_v1(client, contents=text, config=config)
+            else:
+                response = gemini.generate_content(
+                    client, model=gemini.model_name(), contents=text, config=config
+                )
+        return schema.model_validate_json(response.text or "")
+    except (GeminiMinuteLimit, GeminiDailyLimit) as exc:
         raise ExtractionDeferred(exc.retry_at) from None
     except GeminiLimitReached as exc:
         raise ExtractionError(str(exc)) from None
-    except (errors.ServerError, httpx.TransportError):
+    except httpx.TransportError:
         raise TransientExtractionError("PDF extraction is temporarily unavailable.") from None
     except errors.APIError as exc:
-        if exc.code in (408, 429):
-            raise TransientExtractionError("PDF extraction is temporarily unavailable.") from None
+        if exc.code in (408, 429) or isinstance(exc, errors.ServerError):
+            error_response = getattr(exc, "response", None)
+            headers = getattr(error_response, "headers", None) or {}
+            raise TransientExtractionError(
+                "PDF extraction is temporarily unavailable.",
+                retry_at=storage.retry_after(headers.get("Retry-After")),
+            ) from None
         raise ExtractionError("The PDF extraction service rejected the request.") from None
+    except ExtractionError:
+        raise
     except (ValueError, TypeError):
         raise ExtractionError("Could not obtain valid invoice fields from the PDF.") from None
 
@@ -97,7 +125,9 @@ def _page_text(page: PageObject) -> str:
     )
 
 
-def parse_pdf(content: bytes) -> InvoiceData:
+def parse_pdf(
+    content: bytes, *, transcribe: Callable[[str], InvoiceData] | None = None
+) -> InvoiceData:
     try:
         reader = PdfReader(BytesIO(content))
         if reader.is_encrypted:
@@ -107,7 +137,7 @@ def parse_pdf(content: bytes) -> InvoiceData:
         attachments = [
             item for item in reader.attachment_list if item.name.lower().endswith(".xml")
         ]
-        if attachments:
+        if attachments and transcribe is None:
             if len(attachments) != 1:
                 raise ExtractionError("Expected exactly one embedded invoice XML file.")
             return parse_xml(attachments[0].content, hybrid=True)
@@ -128,4 +158,8 @@ def parse_pdf(content: bytes) -> InvoiceData:
         raise ExtractionError("The PDF could not be read.") from None
     if not text:
         raise ExtractionError("No readable PDF text. Scanned invoices are not supported.")
-    return _model_invoice(text)
+    return transcribe(text) if transcribe else _model_invoice(text)
+
+
+def extract_v1(content: bytes) -> InvoiceData:
+    return parse_pdf(content, transcribe=lambda text: _model_invoice(text, v1=True))
