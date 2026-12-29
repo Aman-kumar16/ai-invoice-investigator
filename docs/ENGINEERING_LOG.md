@@ -1,5 +1,13 @@
 # Engineering log
 
+## V1 incident — Gemini rejects investigation synthesis
+
+- **Impact.** The investigation failed at the final Gemini call. The workbench displayed “Gemini rejected the request.” The Gemini console reported HTTP 400 Bad Request.
+- **Confirmed root cause.** The tool declarations passed a live probe. A separate probe using the original final response schema reproduced the HTTP 400 on `gemini-3.5-flash-lite`. Gemini reported that the schema produced too many states for its structured output decoder. The schema had nested arrays with item limits and strings with length limits. The earlier mocked provider tests exercised application behavior and did not check whether Gemini would accept that schema.
+- **Resolution.** Commit `4e4f2a5` removed the length and item-count constraints from the schema sent to Gemini. The response still has the same required fields and types. The worker applies the original validation rules to the returned data before using it.
+- **Verification.** Gemini accepted the simplified schema and its synthetic response passed local validation. All 98 backend unit tests passed. The local worker was rebuilt, and the reporter confirmed that investigation worked after the fix.
+- **Diagnostics.** The worker logs the HTTP status and a safe error category for future request rejections. For this failure, look for `HTTP 400 (schema too complex)`. [Worker log command](V1_DATABASE_RUNBOOK.md#run-the-v1-api-and-invoice-worker-locally)
+
 ## Decisions and lessons
 
 | What we decided | Why and when to revisit |
