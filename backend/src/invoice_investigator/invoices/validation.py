@@ -101,7 +101,13 @@ def validate(
         actual=invoice.po_number,
     )
     owns_order = (order.supplier_id == supplier.id) if order and supplier else None
-    check("purchase_order_ownership", owns_order, "The order must belong to the verified supplier.")
+    check(
+        "purchase_order_ownership",
+        owns_order,
+        "The order must belong to the verified supplier.",
+        expected=supplier.id if supplier else None,
+        actual=order.supplier_id if order else None,
+    )
     if not owns_order:
         order = None
     invoice.purchase_order_id = order.id if order else None

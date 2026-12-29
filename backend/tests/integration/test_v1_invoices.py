@@ -267,6 +267,18 @@ def test_invalid_sibling_quantity_cannot_change_cumulative_billing(invoice_clien
         ]
 
 
+def test_ownership_mismatch_reports_both_supplier_ids(invoice_client):
+    # The detail response identifies which verified and order suppliers differ.
+    from invoice_investigator.v1_worker import process_one
+
+    path = submit(invoice_client, "s01")
+    data = claims(SCENARIOS[0]).model_copy(update={"po_number": "PO-002"})
+    assert process_one(read_pdf=lambda key: b"pdf", extract=lambda pdf: data)
+    findings = invoice_client.get(path).json()["validation_results"]
+    check = next(check for check in findings if check["check"] == "purchase_order_ownership")
+    assert (check["status"], check["expected"], check["actual"]) == ("failed", "SUP-001", "SUP-002")
+
+
 def test_all_eleven_pdfs_and_session_billing(invoice_client, seeded):
     # Exercise all sample submissions with controlled model claims and actual PDF bytes.
     from invoice_investigator.v1_worker import process_one
