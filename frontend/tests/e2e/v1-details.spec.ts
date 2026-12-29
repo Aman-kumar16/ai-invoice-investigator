@@ -43,7 +43,7 @@ const detail: Detail = {
     {
       check: "invoice_tax",
       status: "skipped",
-      message: "Tax treatment is unspecified.",
+      message: "Invoice-level charge tax treatment is unspecified.",
     },
   ],
   job: {
@@ -211,11 +211,16 @@ test("requires investigation, lets the reviewer inspect an excerpt, and records 
     page.getByRole("row", { name: /Unit price.*800.*850.*Failed/ }),
   ).toBeVisible();
   await page.getByLabel("Check status").selectOption("skipped");
-  await expect(page.getByText("Tax treatment is unspecified.")).toBeVisible();
+  await expect(
+    page.getByText("Invoice-level charge tax treatment is unspecified."),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Approve invoice" }),
   ).toBeDisabled();
   await page.getByRole("button", { name: "Investigate with AI" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sources", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "email:MSG-403" }).click();
   const evidence = page.getByRole("dialog", { name: "Evidence excerpt" });
   await expect(
