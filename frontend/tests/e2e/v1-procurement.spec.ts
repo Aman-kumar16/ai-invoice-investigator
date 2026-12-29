@@ -49,6 +49,12 @@ test("follows a receipt to the purchase order and filters orders by supplier", a
   });
   await page.goto("/#/goods-receipts");
   await expect(
+    page.getByRole("columnheader", { name: "Receipt ID" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "pcs", exact: true }),
+  ).toBeVisible();
+  await expect(
     page.getByRole("row", {
       name: /receipt-1.*PO-194.*20.*Sealed bearing.*37.125/,
     }),
@@ -56,12 +62,18 @@ test("follows a receipt to the purchase order and filters orders by supplier", a
   await page.getByRole("link", { name: "PO-194" }).click();
   await expect(page.getByRole("heading", { name: "PO-194" })).toBeVisible();
   await expect(
+    page.getByRole("columnheader", { name: "Line reference", exact: true }),
+  ).toBeVisible();
+  await expect(
     page
       .getByRole("region", { name: "Purchase order lines" })
       .getByText("Sealed bearing"),
   ).toBeVisible();
   await page.getByRole("link", { name: "Suppliers", exact: true }).click();
   await expect(page.getByText("DE123")).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Supplier ID" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: /Orders for Bearing Supply/ }).click();
   await expect(
     page.getByRole("combobox", { name: "Supplier", exact: true }),
