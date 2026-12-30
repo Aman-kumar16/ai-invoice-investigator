@@ -1,5 +1,6 @@
 """Start the API and worker together for the single-service Render deployment."""
 
+import argparse
 import os
 import signal
 import subprocess
@@ -7,25 +8,42 @@ import sys
 import time
 
 
-def run() -> int:
+def run(*, v1: bool = False) -> int:
+    api_env = os.environ.copy()
+    worker_env = api_env.copy()
+    schema_command = ["alembic"]
+    api_module = "invoice_investigator.main:app"
+    worker_module = "invoice_investigator.worker"
+    if v1:
+        worker_url = api_env.pop("WORKER_DATABASE_URL", "")
+        worker_env.pop("WORKER_DATABASE_URL", None)
+        if not worker_url or worker_url == api_env.get("DATABASE_URL"):
+            print("Set a separate WORKER_DATABASE_URL for V1.", file=sys.stderr)
+            return 1
+        worker_env["DATABASE_URL"] = worker_url
+        api_env.pop("GEMINI_API_KEY", None)
+        schema_command += ["-c", "alembic-v1.ini"]
+        api_module = "invoice_investigator.v1_main:app"
+        worker_module = "invoice_investigator.v1_worker"
     # Require the explicit database setup before either process starts.
-    schema = subprocess.run(["alembic", "current", "--check-heads"], check=False)
+    schema = subprocess.run(schema_command + ["current", "--check-heads"], env=api_env, check=False)
     if schema.returncode:
         return schema.returncode
 
     processes = [
-        subprocess.Popen([sys.executable, "-m", "invoice_investigator.worker"]),
+        subprocess.Popen([sys.executable, "-m", worker_module], env=worker_env),
         subprocess.Popen(
             [
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "invoice_investigator.main:app",
+                api_module,
                 "--host",
                 "0.0.0.0",
                 "--port",
                 os.getenv("PORT", "8000"),
-            ]
+            ],
+            env=api_env,
         ),
     ]
 
@@ -52,4 +70,6 @@ def run() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(run())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--v1", action="store_true", help="Start the V1 API and worker.")
+    raise SystemExit(run(v1=parser.parse_args().v1))

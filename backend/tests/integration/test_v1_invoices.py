@@ -25,6 +25,23 @@ from .test_procurement import database, procurement_client, seeded
 __all__ = ["database", "procurement_client", "seeded"]
 
 
+def test_hosted_health_and_secure_session(procurement_client, monkeypatch):
+    # The health probe is stateless and the register issues a host-only HTTPS cookie.
+    monkeypatch.setenv("SECURE_COOKIES", "true")
+    response = procurement_client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    assert "set-cookie" not in response.headers
+
+    with TestClient(app, base_url="https://frontend.example") as browser:
+        response = browser.get("/api/v1/invoices")
+        assert response.status_code == 200
+        cookie = response.headers["set-cookie"].lower()
+        assert all(flag in cookie for flag in ("httponly", "secure", "samesite=lax"))
+        assert "domain=" not in cookie
+        assert "set-cookie" not in browser.get("/api/v1/invoices").headers
+
+
 def test_submission_is_persisted_and_session_scoped(procurement_client, monkeypatch):
     # A catalogue selection queues a new invoice visible only to its submitting session.
     monkeypatch.setenv("INVOICE_CATALOGUE", "../evals/datasets/development/sample_catalogue.json")
