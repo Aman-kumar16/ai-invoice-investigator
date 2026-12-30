@@ -3,15 +3,28 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from .api.procurement import router
 from .api.v1_invoices import router as invoices_router
+from .db.session import engine
+from .db.v1.models import Session
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="AI Invoice Investigator V1", version="1.0.0")
     app.include_router(router)
     app.include_router(invoices_router)
+
+    @app.get("/health", include_in_schema=False)
+    def health():
+        try:
+            with engine().connect() as connection:
+                connection.execute(select(Session.id).limit(0))
+        except SQLAlchemyError:
+            return JSONResponse({"status": "unavailable"}, status_code=503)
+        return {"status": "ok"}
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):

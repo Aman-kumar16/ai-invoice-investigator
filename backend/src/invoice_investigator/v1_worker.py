@@ -4,8 +4,11 @@ import logging
 import time
 from collections.abc import Callable
 
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from .db.session import engine
+from .db.v1.models import ProcessingJob
 from .db.v1.states import JobType
 from .extraction.errors import ExtractionDeferred, ExtractionError, TransientExtractionError
 from .extraction.pdf import extract_v1
@@ -46,6 +49,13 @@ def process_one(
 
 
 def run() -> None:
+    try:
+        with engine().begin() as connection:
+            connection.execute(text("SET LOCAL row_security = off"))
+            connection.execute(select(ProcessingJob.invoice_id).limit(0))
+    except SQLAlchemyError:
+        log.error("V1 worker cannot access the processing queue.")
+        raise SystemExit(1) from None
     while True:
         try:
             if not process_one():
