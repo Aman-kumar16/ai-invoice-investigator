@@ -1,8 +1,11 @@
 .git
 .tools
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+.aws
+.codex
+archive
+.uv-cache
 frontend
 docs
 backend/tests

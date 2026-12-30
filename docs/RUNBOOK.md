@@ -74,6 +74,8 @@ npm run test:e2e
 
 The seeded suite exercises the real API, queue, PostgreSQL and decision policy with local PDFs and controlled Gemini responses. Install Chromium or set `BROWSER_CHANNEL=msedge` if Edge is installed. Optionally set `V1_SCREENSHOT_DIR` to a local capture directory. These tests establish behaviour on the fixture set. Check live Storage and Gemini separately before release.
 
+The [repository checks workflow](../.github/workflows/intake.yml) runs on pushes, pull requests, and manual dispatch. It covers backend lint, formatting, types, PostgreSQL integration tests, the seeded V1 browser suite, and legacy container startup. Frontend checks cover formatting, lint, unit tests, the production build, and browser tests with mocked responses. The workflow audits locked Python runtime dependencies and checks the Node dependency tree for high and critical advisories.
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -93,7 +95,9 @@ Gemini rejection logs include the HTTP status and a safe category. When reportin
 
 ## Production deployment
 
-**V1 deployment is pending approval and verification.** The repository’s [GitHub Actions workflow](../.github/workflows/intake.yml) runs checks and builds the backend image. Its container startup smoke test uses the legacy entry point and migrations. The workflow does not publish or deploy V1. The historical Render setup used a separate static site and legacy backend. The V1 browser expects a same-origin `/api`.
+**V1 deployment is pending approval and verification.** Continuous integration builds the backend and the Nginx release frontend, applies V1 migrations to disposable PostgreSQL, and checks container startup and same-origin application programming interface (API) routing. The workflow builds and runs images only on the runner. The historical Render setup used a separate static site and legacy backend. The V1 browser expects a same-origin `/api`.
+
+V1 uses anonymous sessions and shared procurement reads. Use synthetic data for this workbench. Verify abuse controls at the deployment edge before allowing public access to routes that read Storage or enqueue provider work.
 
 After release approval, verify these steps in a staging environment:
 

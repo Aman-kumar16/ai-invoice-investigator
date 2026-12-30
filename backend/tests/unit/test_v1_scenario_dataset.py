@@ -28,8 +28,13 @@ def test_catalogue_and_scenario_inventory():
     for row in CATALOGUE:
         assert set(row) == {"id", "name", "description", "file_name", "file_path"}
         assert row["file_path"] == f"samples/{row['file_name']}"
-    docs = EVALS.parent / "docs/scenarios"
-    assert {doc.stem for doc in docs.glob("S*.md")} == {case["scenario"] for case in CASES}
+    prd = (EVALS.parent / "docs/PRD.md").read_text(encoding="utf-8")
+    documented_samples = {
+        (scenario, sample_id)
+        for scenario, samples in re.findall(r"^\| (S\d{2}) · (.*?) \|", prd, re.MULTILINE)
+        for sample_id in re.findall(r"`([^`]+)`", samples)
+    }
+    assert documented_samples == {(case["scenario"], case["sample_id"]) for case in CASES}
 
 
 @pytest.mark.parametrize("case", CASES, ids=[case["sample_id"] for case in CASES])
