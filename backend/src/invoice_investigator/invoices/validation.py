@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from ..db.v1.models import Invoice, InvoiceLine, PurchaseOrder, Supplier
 from ..db.v1.states import ValidationStatus
 from .billing import reservations
+from .units import canonical_unit
 
 ZERO = Decimal(0)
 
@@ -163,7 +164,7 @@ def validate(
             part is not None
             and line.quantity is not None
             and line.quantity > ZERO
-            and line.unit_of_measure == part.unit_of_measure
+            and canonical_unit(line.unit_of_measure) == canonical_unit(part.unit_of_measure)
         ):
             current[part.line_reference] += line.quantity
 
@@ -203,13 +204,15 @@ def validate(
             expected=part.item_name if part else None,
             actual=line.item_name,
         )
+        expected_unit = canonical_unit(part.unit_of_measure) if part else None
+        actual_unit = canonical_unit(line.unit_of_measure)
         compare(
             "unit_of_measure_match",
-            part.unit_of_measure if part else None,
-            line.unit_of_measure,
+            expected_unit,
+            actual_unit,
             line=line,
         )
-        units_match = part is not None and line.unit_of_measure == part.unit_of_measure
+        units_match = expected_unit is not None and actual_unit == expected_unit
         comparable_price = units_match and order is not None and order.currency == invoice.currency
         compare(
             "unit_price",

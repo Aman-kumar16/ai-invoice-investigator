@@ -295,7 +295,11 @@ def test_all_eleven_pdfs_and_session_billing(invoice_client, seeded):
 
         def extract(pdf, case=case):
             assert pdf.startswith(b"%PDF")
-            return claims(case)
+            data = claims(case)
+            if case[0] == "s01":
+                # The provider can return the PDF's plain-language unit.
+                data.lines = [data.lines[0].model_copy(update={"unit": "pcs"})]
+            return data
 
         assert process_one(read_pdf=read_pdf, extract=extract)
         detail = client.get(path).json()
@@ -310,6 +314,11 @@ def test_all_eleven_pdfs_and_session_billing(invoice_client, seeded):
             with seeded[0].begin() as connection:
                 connection.execute(
                     text("UPDATE invoices SET approval_status='approved' WHERE id=:id"),
+                    {"id": prior_id},
+                )
+                # A historical piece alias still counts toward cumulative billing.
+                connection.execute(
+                    text("UPDATE invoice_lines SET unit_of_measure='pcs' WHERE invoice_id=:id"),
                     {"id": prior_id},
                 )
         if sample_id == "s03-b":
