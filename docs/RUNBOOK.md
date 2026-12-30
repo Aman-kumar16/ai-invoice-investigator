@@ -97,11 +97,42 @@ Gemini rejection logs include the HTTP status and a safe category. When reportin
 
 Reuse the existing Render Static Site and free Docker Web Service, and the existing Supabase project. Use synthetic data only. Keep automatic deploys off for both services and select **Manual Deploy → Deploy a specific commit** after the database and settings are ready. GitHub Actions uses disposable databases only. The V1 launcher checks the migration head before it starts the API and worker. Cutover, migration, seeding, and deployment each require an explicit operator action. Render's free web service can sleep while idle, which also pauses its worker. [Render manual deployments](https://render.com/docs/deploys)
 
+### Tag and promote a release
+
+`main` contains tested changes. The permanent `production` branch points to the approved release candidate. Use semantic version tags for each release, starting with `v1.0.0`.
+
+From the repository root in PowerShell 7, replace the placeholder with the exact commit whose `main` checks passed. Create and push its annotated tag:
+
+```powershell
+git fetch origin main
+if ($LASTEXITCODE) { throw 'Could not fetch main' }
+$releaseCommit = '<tested-main-commit-sha>'
+$version = 'v1.0.0'
+git merge-base --is-ancestor $releaseCommit origin/main &&
+    git tag -a $version $releaseCommit -m "Release $version" &&
+    git push origin "refs/tags/$version"
+if ($LASTEXITCODE) { throw 'Tagging or publishing the release tag failed' }
+```
+
+After release approval, promote the published tag. The first promotion creates `production`. Later promotions must fast-forward.
+
+```powershell
+$version = 'v1.0.0'
+git fetch origin "refs/tags/${version}:refs/tags/${version}"
+if ($LASTEXITCODE) { throw 'Could not fetch the release tag' }
+$approvedCommit = git rev-parse --verify "refs/tags/$version^{commit}"
+if ($LASTEXITCODE) { throw 'Could not resolve the release commit' }
+git push origin "${approvedCommit}:refs/heads/production"
+if ($LASTEXITCODE) { throw 'Production promotion failed' }
+```
+
+For the first V1 release, turn off Auto-Deploy before changing either existing Render service from `release/v0.6` to `production`. Deploy the promoted commit manually on both services after the approved database steps below. Render deployment history records which commit actually went live.
+
 ### Render settings
 
 | Setting | Existing frontend Static Site | Existing backend Docker Web Service |
 | --- | --- | --- |
-| Repository and branch | This repository, `main` | This repository, `main` |
+| Repository and branch | This repository, `production` | This repository, `production` |
 | Root directory | `frontend` | Repository root |
 | Build and publish | `npm ci && npm run build`, publish `dist`, Node.js 24 (`NODE_VERSION=24`) | Dockerfile `./backend/Dockerfile`, build context `.` |
 | Docker Command | — | `python -m invoice_investigator.serve --v1` |
@@ -245,6 +276,6 @@ In the existing private bucket, verify the catalogue's `samples/` object paths. 
 1. Disable automatic deploys before changing the linked branch or environment. After approval, manually deploy the reviewed commit to the backend first. Verify `GET https://<backend-host>/health` returns `200` with `{"status":"ok"}`. A database error returns `503`. The URL checks connectivity and session-table access. The supervisor exits if either child stops, and the worker checks its queue privileges at startup.
 2. Deploy the same commit to the existing Static Site. Verify `GET https://<frontend-host>/api/v1/invoice-samples` returns catalogue JSON without a redirect. In browser developer tools, verify the frontend origin serves `/api/v1/invoices` with `Cache-Control: no-store`. Check the first response sets `Secure`, `HttpOnly`, and `SameSite=Lax` without `Domain`, and that subsequent requests send the cookie through the rewrite.
 3. Use a fresh browser session to preview a PDF, submit S01, and confirm the worker marks it matched. Use a separate browser profile to confirm its register is empty and the first invoice's detail returns `404`. Submit S04 and verify live Gemini investigation and cited evidence. Check retry and worker restart recovery where scheduled. Verify acceptable access and abuse controls before sharing the public URL.
-4. Record the deployed commit, V1 migration revision, and smoke results. For an application-only rollback, use a previously verified V1 build with a compatible schema. V0.6 cannot run on the V1 schema. Restoring V0.6 requires a separately approved database rollback from the legacy backup. Keep the archive and restore rehearsal available.
+4. Confirm both services show the same deployed commit in Render deployment history. Record the release tag, V1 migration revision, and smoke results. For an application-only rollback, use a previously verified V1 build with a compatible schema. V0.6 cannot run on the V1 schema. Restoring V0.6 requires a separately approved database rollback from the legacy backup. Keep the archive and restore rehearsal available.
 
 The actual Render settings, Supabase logins and grants, HTTPS rewrite and cookie round trip, live provider calls, and cutover remain subject to verification on the existing services after approval.
