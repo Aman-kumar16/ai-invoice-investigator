@@ -12,6 +12,7 @@ from ..db.session import new_id
 from ..db.v1.models import Invoice, InvoiceLine
 from ..db.v1.states import ValidationStatus
 from .schemas import InvoiceData, V1InvoiceData
+from .units import canonical_unit
 from .validation import validate
 
 
@@ -53,7 +54,7 @@ def persist(db: Session, invoice: Invoice, data: InvoiceData) -> None:
             invoice_id=invoice.id,
             po_line_reference=line.po_line_number,
             item_name=line.description,
-            unit_of_measure=line.unit,
+            unit_of_measure=canonical_unit(line.unit),
             quantity=decimal(line.quantity),
             unit_price=decimal(line.unit_price),
             net_amount=decimal(line.net_amount),

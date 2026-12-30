@@ -1,10 +1,11 @@
 """Read quantities reserved by eligible invoices in the same session."""
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db.v1.models import Invoice, InvoiceLine, PurchaseOrderLine
 from ..db.v1.states import ApprovalStatus, ValidationStatus
+from .units import PIECE_ALIASES
 
 
 def reservations(db: Session, invoice: Invoice):
@@ -23,7 +24,13 @@ def reservations(db: Session, invoice: Invoice):
             Invoice.purchase_order_id == invoice.purchase_order_id,
             Invoice.id != invoice.id,
             InvoiceLine.quantity > 0,
-            InvoiceLine.unit_of_measure == PurchaseOrderLine.unit_of_measure,
+            or_(
+                InvoiceLine.unit_of_measure == PurchaseOrderLine.unit_of_measure,
+                and_(
+                    func.lower(func.trim(InvoiceLine.unit_of_measure)).in_(PIECE_ALIASES),
+                    func.lower(func.trim(PurchaseOrderLine.unit_of_measure)).in_(PIECE_ALIASES),
+                ),
+            ),
             or_(
                 Invoice.approval_status == ApprovalStatus.APPROVED,
                 and_(
