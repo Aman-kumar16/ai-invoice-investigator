@@ -35,3 +35,6 @@ Project-Review-and-Repository-Proposal.docx
 .mypy_cache/
 .ruff_cache/
 ~$*.docx
+
+# Superseded local documentation
+/archive/

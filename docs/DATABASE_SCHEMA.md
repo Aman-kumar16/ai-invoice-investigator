@@ -1,6 +1,6 @@
-# Database schema — V1 target
+# V1 database schema
 
-Agreed logical schema, not the current deployed database. Existing revision 0008 and its SVG describe the old design; do not treat them as the target. SQL types/defaults beyond the constraints below are implementation details to verify against existing models.
+This describes the implemented PostgreSQL schema. The [SQLAlchemy models](../backend/src/invoice_investigator/db/v1/models.py) and [V1 migrations](../backend/migrations_v1/versions) are authoritative. The current head is `v1_0005`. The legacy migration chain uses a separate database.
 
 ```text
 Supplier(id, name, vat_id, address)
@@ -100,33 +100,20 @@ erDiagram
     }
 ```
 
-## Relationships and keys
-All `id` attributes are primary keys; ProcessingJob instead uses `invoice_id` as its primary key and FK. Internal IDs are distinct from business references. Physical tables use snake_case plural names, retaining existing `gemini_usage`.
+## Relationships and constraints
 
-| Parent | Child | Child foreign key | Children per parent |
-|---|---|---|---|
-| Supplier | PurchaseOrder | supplier_id | 0..N |
-| PurchaseOrder | PurchaseOrderLine | purchase_order_id | 0..N |
-| PurchaseOrderLine | GoodsReceipt | purchase_order_line_id | 0..N |
-| Session | Invoice | session_id | 0..N |
-| Supplier | Invoice | supplier_id (nullable) | 0..N |
-| PurchaseOrder | Invoice | purchase_order_id (nullable) | 0..N |
-| Invoice | InvoiceLine | invoice_id | 0..N |
-| PurchaseOrderLine | InvoiceLine | purchase_order_line_id (nullable) | 0..N |
-| Invoice | Investigation | invoice_id (unique) | 0..1 |
-| Invoice | AuditEvent | invoice_id | 0..N |
-| Invoice | ProcessingJob | invoice_id (PK) | 0..1 |
-| Supplier | Email | supplier_id | 0..N |
-| PurchaseOrder | Email | purchase_order_id (nullable) | 0..N |
+Internal IDs are distinct from business references. Every entity uses `id` as its primary key except ProcessingJob, which uses its `invoice_id` foreign key.
 
-- Supplier VAT ID unique when present; PO number globally unique; PO line `(purchase_order_id, line_reference)` unique. Do not impose uniqueness on invoice number; duplicates must be recordable and detected in the applicable session/supplier context.
-- Required parent links are non-null except those explicitly marked nullable. Invoice extracted claims can be null before extraction or when absent; verified links stay null until established. Ensure matched PO belongs to matched supplier and matched PO line belongs to matched PO. Known email PO must belong to its supplier.
-- `thread_id` groups email messages; no separate thread entity. `sent_at` is a timestamp. Preserve decimal precision for monetary amounts and quantities; never use floating point for money. Business dates are dates, system timestamps UTC.
+- Supplier Value Added Tax (VAT) identifiers are unique when present. Purchase order (PO) numbers are globally unique. A line reference is unique within its PO. Invoice numbers may repeat so duplicate submissions can be recorded.
+- Extracted claims and verified invoice links can be null. Composite foreign keys enforce supplier ownership for a verified invoice PO and a known email PO. Triggers enforce that linked invoice lines belong to the verified PO and prevent moving PO lines between orders.
+- `thread_id` groups email messages in the emails table. Money and quantities on relational rows use `NUMERIC(23, 8)`. Business dates are date columns and system timestamps are timezone-aware.
 - Invoice `additional_charges`: JSONB, NOT NULL, default `[]`; array of objects containing `description` and decimal monetary `amount` (net, in invoice currency). Example: `[{"description":"Shipping","amount":75.00}]`. No separate table.
 - Invoice `validation_results` and investigation `evidence` are JSONB arrays. Investigation `findings` and `recommendation` store serialized JSON objects in the existing text columns. Findings include discrepancy, citation references, limitations, contradictions and unresolved questions. Decision audit events store the reason in JSONB `details`. Resolution fields remain nullable until resolved.
 - Invoice PDF path is an object key in a private Supabase bucket, not a local filesystem path or permanent public URL.
+- Forced row-level security covers invoices, lines, investigations, audit events and jobs. Child policies use the parent invoice's session scope. See the [baseline migration](../backend/migrations_v1/versions/v1_0001_create_v1_database_baseline.py).
+
 ## Lifecycle enums
-Use Python string enums and database enum or CHECK constraints for the following allowed values. Do not introduce additional states without agreement.
+Python string enums and database check constraints define the allowed values.
 
 | Field | Allowed values |
 |---|---|
@@ -137,18 +124,8 @@ Use Python string enums and database enum or CHECK constraints for the following
 | ProcessingJob.job_type | invoice_processing, investigation |
 | ProcessingJob.status | queued, processing, completed, failed |
 
-The job type is required and defaults to `invoice_processing` for extraction and validation. When an investigation is requested, the workflow reuses the same row for `investigation`, which performs AI evidence retrieval and investigation.
-
-When technical retries are exhausted, the workflow marks the job and its associated phase as `failed`. For `invoice_processing` this is `Invoice.validation_status`. For `investigation` it is `Investigation.status`. Technical error details are stored exclusively in `ProcessingJob.error`. Manual retry resets the failed phase to pending, requeues the job and resets its retry counter. Revision `v1_0005` adds a nullable claim token to distinguish each worker lease, including across stage changes and retry-counter resets. Investigation and review use the existing schema.
+The job type defaults to `invoice_processing`. The worker reuses the row for investigation, with `error` storing technical failures and `claim_token` distinguishing active leases. The [specification](SPEC.md#job-states-and-retries) describes transitions and retry behaviour.
 
 Human decisions use `decision_approved`, `decision_rejected` and `decision_escalated` audit events. The decision, resolution fields and event are committed in the same transaction.
 
-## Seed and reset notes
-- Load suppliers, purchase_orders, purchase_order_lines, goods_receipts, emails in that order. Stable internal seed IDs; valid references. Fresh business references are allowed; new PDFs must agree with the new seed.
-- Seeding is explicitly triggered and idempotent. Data persists in PostgreSQL; application startup must not seed or reset the database.
-- Session activity, invoices, jobs and investigations are created at runtime. Multi-upload scenarios use sequential submissions in the same session; do not seed globally shared user invoices.
-- Recreate the development/demo schema from scratch; no legacy migration or backfill required. Reset only through an explicit command against the intended database. Replace scenario-specific evidence retrieval.
-- Seed VAT IDs are fictional test-only identifiers (DE000000001–DE000000003), deliberately not official validated VAT numbers. Use exact matching in the demo; never submit them to external validation services.
-- Fresh invoice PDFs and sample catalogue are supplied. Legacy PDFs are not compatible by assumption.
-
-See the [V1 database runbook](V1_DATABASE_RUNBOOK.md) for local setup, seed replacement, and verification.
+The [seed file](../evals/datasets/development/seed/procurement.json) contains stable reference IDs and fictional VAT identifiers. Session records and invoices are created at runtime. See the [runbook](RUNBOOK.md#local-setup) for migration and seed commands.
