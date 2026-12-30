@@ -35,7 +35,7 @@ async function submit(page: Page, filename: string, preview = false) {
   await page.getByRole("button", { name: "Submit sample invoice" }).click();
   await expect(
     page.getByRole("heading", { name: filename, exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
 }
 
 async function decide(

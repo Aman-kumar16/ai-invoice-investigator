@@ -134,4 +134,4 @@ jobs:
         run: docker compose logs --no-color db v1-api v1-worker frontend
       - name: Remove the disposable stack
         if: always()
-        run: docker compose down --volumes --remove-orphans
+        run: docker compose --profile v1 down --volumes --remove-orphans
