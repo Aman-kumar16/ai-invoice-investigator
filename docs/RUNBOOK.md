@@ -95,17 +95,156 @@ Gemini rejection logs include the HTTP status and a safe category. When reportin
 
 ## Production deployment
 
-**V1 deployment is pending approval and verification.** Continuous integration builds the backend and the Nginx release frontend, applies V1 migrations to disposable PostgreSQL, and checks container startup and same-origin application programming interface (API) routing. The workflow builds and runs images only on the runner. The historical Render setup used a separate static site and legacy backend. The V1 browser expects a same-origin `/api`.
+Reuse the existing Render Static Site and free Docker Web Service, and the existing Supabase project. Use synthetic data only. Keep automatic deploys off for both services and select **Manual Deploy → Deploy a specific commit** after the database and settings are ready. GitHub Actions uses disposable databases only. The V1 launcher checks the migration head before it starts the API and worker. Cutover, migration, seeding, and deployment each require an explicit operator action. Render's free web service can sleep while idle, which also pauses its worker. [Render manual deployments](https://render.com/docs/deploys)
 
-V1 uses anonymous sessions and shared procurement reads. Use synthetic data for this workbench. Verify abuse controls at the deployment edge before allowing public access to routes that read Storage or enqueue provider work.
+### Render settings
 
-After release approval, verify these steps in a staging environment:
+| Setting | Existing frontend Static Site | Existing backend Docker Web Service |
+| --- | --- | --- |
+| Repository and branch | This repository, `main` | This repository, `main` |
+| Root directory | `frontend` | Repository root |
+| Build and publish | `npm ci && npm run build`, publish `dist`, Node.js 24 (`NODE_VERSION=24`) | Dockerfile `./backend/Dockerfile`, build context `.` |
+| Docker Command | — | `python -m invoice_investigator.serve --v1` |
+| Health check | — | `/health`, on Render's `PORT` |
+| Auto-Deploy | Off | Off |
 
-1. Select the reviewed Git commit. Establish an HTTPS frontend origin and route `/api/` to the V1 API. The Nginx release configuration assumes a service named `v1-api` on port 8000. Adapt and verify upstream routing for the chosen host.
-2. Provision managed PostgreSQL and private Storage. Prepare a migration credential, an API role subject to row-level security, and a dedicated worker role with `BYPASSRLS` and only the grants required by the worker. Validate role grants and database connectivity independently.
-3. Back up the target database. Apply `alembic -c alembic-v1.ini upgrade head` and explicitly seed the intended V1 database if it is the synthetic demo. Upload the catalogue PDFs separately. Do not apply V1 migrations to the older release database.
-4. Configure server-only credentials. Start the V1 API via `uvicorn invoice_investigator.v1_main:app` with the host and port required by the platform. Start the worker via `python -m invoice_investigator.v1_worker`. Use `SECURE_COOKIES=true` on the V1 API behind HTTPS. The backend image’s default command starts the legacy combined service, so override it for each V1 service.
-5. Verify the release proxy, worker startup, cookie and session isolation, PDF preview, validation, investigation, retry and decision workflows with synthetic records. Check recovery after a worker restart. Confirm the platform health probe uses a route supported by V1, such as a staged probe of `/api/v1/invoice-samples`. The legacy `/health` path is not a V1 contract.
-6. Record the deployed commit and migration revision after an approved rollout. Roll back to a known compatible application build or apply a forward fix when the schema has changed. Verify the backup and restore plan before migrating production.
+On the existing static site, add a **Rewrite** from `/api/*` to `https://<existing-backend-host>/api/*` above any catch-all rule. Use the existing backend's public HTTPS hostname. The browser continues to call `/api/v1` on the frontend origin, and the cookie is scoped to that origin. The V1 frontend uses no API base URL or credentials in its build environment. The Compose Nginx configuration is for local release testing. [Render external rewrite example](https://render.com/articles/how-to-proxy-analytics-through-your-own-domain)
 
-Host selection and configuration, V1 health probes, production credentials and grants, live provider smoke tests, deployment automation, and rollback remain unverified.
+For static-site paths, configure the frontend security headers. Use `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Content-Security-Policy: default-src 'self'; frame-src blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'`. Ensure any existing rule preserves PDF preview and that proxied API responses retain `Cache-Control: no-store`.
+
+| Backend environment variable | Value |
+| --- | --- |
+| `DATABASE_URL` | SQLAlchemy PostgreSQL URL for `invoice_v1_api`. The API role is subject to Row Level Security (RLS). |
+| `WORKER_DATABASE_URL` | Separate SQLAlchemy PostgreSQL URL for `invoice_v1_worker`. The launcher passes it as the worker's `DATABASE_URL`. |
+| `SECURE_COOKIES` | `true`. V1 issues a host-only `Secure; HttpOnly; SameSite=Lax` cookie with a two-hour lifetime. |
+| `SESSION_COOKIE` | `invoice_v1_session` to keep V1 separate from legacy cookies. |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `INVOICE_STORAGE_BUCKET` | Existing project HTTPS URL, backend-only secret key, and existing private bucket name. |
+| `GEMINI_API_KEY` | Worker credential. |
+| `GEMINI_MODEL`, `GEMINI_INVESTIGATION_MAX_CALLS`, `GEMINI_MINUTE_REQUEST_LIMIT`, `GEMINI_DAILY_REQUEST_LIMIT` | Optional. Defaults are `gemini-3.5-flash-lite`, `3`, `12`, and `200`, respectively. |
+
+Use the Supabase **Session pooler** host on port 5432, copied from the target project's Connect dialog. Use `postgresql+psycopg://<role>.<project-ref>:<encoded-password>@<pooler-host>:5432/postgres?sslmode=require&connect_timeout=5`. Percent-encode reserved characters in passwords. Keep the migration credential outside Render and all secrets out of the frontend. The legacy `VITE_API_BASE_URL`, `CORS_ALLOWED_ORIGINS`, and `SESSION_COOKIE_SAMESITE` settings are unused by V1. [Supabase connection strings](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+### Approved V0.6 cutover and backup
+
+Run this section only after destructive-operation approval. Stop legacy writes before the final backup and keep both deployments manual. Use a PostgreSQL client compatible with the target server. These examples use PowerShell 7 from the repository root. Set the target project details from its Connect dialog and let the client prompt for the password.
+
+```powershell
+$env:PGHOST = '<session-pooler-host>'
+$env:PGPORT = '5432'
+$env:PGDATABASE = 'postgres'
+$env:PGUSER = 'postgres.<project-ref>'
+$env:PGSSLMODE = 'require'
+psql -X -W -v ON_ERROR_STOP=1 -c '\conninfo' -c 'SELECT version_num FROM public.alembic_version;'
+
+$legacyTables = @('alembic_version', 'audit_events', 'gemini_usage', 'goods_receipts',
+  'investigations', 'invoice_lines', 'invoices', 'processing_jobs',
+  'purchase_order_lines', 'purchase_orders', 'sessions', 'suppliers')
+New-Item -ItemType Directory -Force archive | Out-Null
+$backup = "archive/v06-cutover-$(Get-Date -Format yyyyMMdd-HHmmss).dump"
+$tableArgs = $legacyTables | ForEach-Object { "--table=public.$_" }
+pg_dump -W --format=custom --strict-names --file=$backup @tableArgs
+if ($LASTEXITCODE) { throw 'V0.6 backup failed' }
+pg_restore --list $backup
+if ($LASTEXITCODE) { throw 'V0.6 archive is unreadable' }
+```
+
+Confirm the project, require legacy revision `0008`, review the archive contents, and rehearse restoring the archive to a separate disposable database before cutting over. Open `psql -X -W -v ON_ERROR_STOP=1` and run the following in the confirmed Supabase session. The table list comes from the legacy migrations. The single transaction uses `RESTRICT` so an external dependency aborts the cutover. Preserve Storage, Auth, other schemas, and unrelated public objects. If the check or drop fails, investigate and keep the original objects.
+
+```sql
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+DO $guard$
+BEGIN
+    IF (SELECT array_agg(version_num ORDER BY version_num) FROM public.alembic_version)
+        IS DISTINCT FROM ARRAY['0008']::varchar[] THEN
+        RAISE EXCEPTION 'Expected the V0.6 Alembic head 0008';
+    END IF;
+END
+$guard$;
+DROP TABLE public.alembic_version, public.audit_events, public.gemini_usage,
+    public.goods_receipts, public.investigations, public.invoice_lines, public.invoices,
+    public.processing_jobs, public.purchase_order_lines, public.purchase_orders,
+    public.sessions, public.suppliers RESTRICT;
+COMMIT;
+```
+
+### Manual V1 migration, grants and seeding
+
+Build the backend from the reviewed checkout. Use the administrator's SQLAlchemy URL for just the following Docker commands. Set its schema search path to `public` with the variable shown below. Confirm the PostgreSQL target before running the migration.
+
+```powershell
+docker build -f backend/Dockerfile -t invoice-v1-cutover:local .
+if ($LASTEXITCODE) { throw 'Backend build failed' }
+$env:DATABASE_URL = Read-Host 'Supabase administrator SQLAlchemy URL' -MaskInput
+$env:PGOPTIONS = '-c search_path=public'
+try {
+    docker run --rm -e DATABASE_URL -e PGOPTIONS invoice-v1-cutover:local alembic -c alembic-v1.ini upgrade head
+    if ($LASTEXITCODE) { throw 'V1 migration failed' }
+    docker run --rm -e DATABASE_URL -e PGOPTIONS invoice-v1-cutover:local alembic -c alembic-v1.ini current --check-heads
+    if ($LASTEXITCODE) { throw 'V1 migration head not verified' }
+} finally {
+    Remove-Item Env:DATABASE_URL, Env:PGOPTIONS
+}
+```
+
+Before seeding or starting either service, connect as the administrator with `psql -X -W -v ON_ERROR_STOP=1`. Run the following once for new dedicated roles. Review any existing role with either name before proceeding. Revoke Data API access to the named V1 application tables only. The Storage client retains its existing access to the private bucket. [Supabase database roles](https://supabase.com/docs/guides/database/postgres/roles) · [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+```sql
+BEGIN;
+CREATE ROLE invoice_v1_api LOGIN NOBYPASSRLS;
+CREATE ROLE invoice_v1_worker LOGIN BYPASSRLS;
+
+REVOKE ALL ON TABLE public.alembic_version, public.audit_events, public.emails,
+    public.gemini_usage, public.goods_receipts, public.investigations, public.invoice_lines,
+    public.invoices, public.processing_jobs, public.purchase_order_lines,
+    public.purchase_orders, public.sessions, public.suppliers
+    FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.audit_events_id_seq
+    FROM PUBLIC, anon, authenticated, service_role;
+
+GRANT USAGE ON SCHEMA public TO invoice_v1_api, invoice_v1_worker;
+GRANT USAGE ON SEQUENCE public.audit_events_id_seq TO invoice_v1_api, invoice_v1_worker;
+GRANT SELECT ON public.alembic_version TO invoice_v1_api;
+GRANT SELECT ON public.suppliers, public.purchase_orders, public.purchase_order_lines,
+    public.goods_receipts, public.sessions, public.invoices, public.invoice_lines,
+    public.processing_jobs, public.investigations, public.audit_events
+    TO invoice_v1_api, invoice_v1_worker;
+
+GRANT INSERT, UPDATE ON public.sessions, public.invoices, public.processing_jobs,
+    public.investigations TO invoice_v1_api;
+GRANT INSERT ON public.audit_events TO invoice_v1_api;
+
+GRANT SELECT ON public.emails, public.gemini_usage TO invoice_v1_worker;
+GRANT UPDATE ON public.sessions, public.gemini_usage TO invoice_v1_worker;
+GRANT INSERT, UPDATE ON public.invoices, public.processing_jobs, public.investigations
+    TO invoice_v1_worker;
+GRANT INSERT ON public.invoice_lines, public.audit_events TO invoice_v1_worker;
+COMMIT;
+```
+
+Set strong passwords interactively in the same `psql` session with `\password invoice_v1_api` and `\password invoice_v1_worker`. Verify `rolbypassrls` is false for the API and true for the worker using `SELECT rolname, rolbypassrls FROM pg_roles WHERE rolname IN ('invoice_v1_api', 'invoice_v1_worker');`. Verify no access is inherited from project-specific grants. From each login via the same pooler, check `SELECT current_user, current_schema();`. The API should read `alembic_version` and should see zero unscoped invoice rows. For the worker, verify `BEGIN; SET LOCAL row_security = off; SELECT invoice_id FROM public.processing_jobs LIMIT 0; ROLLBACK;` succeeds. Test row isolation with populated data during the post-deploy smoke check.
+
+Seed only the intended synthetic V1 demo database. The seed checks for conflicts and does not replace existing rows.
+
+```powershell
+$env:DATABASE_URL = Read-Host 'Supabase administrator SQLAlchemy URL' -MaskInput
+$env:PGOPTIONS = '-c search_path=public'
+$fixture = (Resolve-Path evals/datasets/development/seed/procurement.json).Path
+try {
+    docker run --rm -e DATABASE_URL -e PGOPTIONS --mount "type=bind,source=$fixture,target=/fixtures/procurement.json,readonly" invoice-v1-cutover:local python -m invoice_investigator.db.v1.seed --disposable /fixtures/procurement.json
+    if ($LASTEXITCODE) { throw 'V1 demo seeding failed' }
+} finally {
+    Remove-Item Env:DATABASE_URL, Env:PGOPTIONS
+}
+```
+
+In the existing private bucket, verify the catalogue's `samples/` object paths. Upload only missing V1 fixture PDFs. Leave existing buckets, policies, and unrelated objects in place.
+
+### Approved manual deploy and smoke checks
+
+1. Disable automatic deploys before changing the linked branch or environment. After approval, manually deploy the reviewed commit to the backend first. Verify `GET https://<backend-host>/health` returns `200` with `{"status":"ok"}`. A database error returns `503`. The URL checks connectivity and session-table access. The supervisor exits if either child stops, and the worker checks its queue privileges at startup.
+2. Deploy the same commit to the existing Static Site. Verify `GET https://<frontend-host>/api/v1/invoice-samples` returns catalogue JSON without a redirect. In browser developer tools, verify the frontend origin serves `/api/v1/invoices` with `Cache-Control: no-store`. Check the first response sets `Secure`, `HttpOnly`, and `SameSite=Lax` without `Domain`, and that subsequent requests send the cookie through the rewrite.
+3. Use a fresh browser session to preview a PDF, submit S01, and confirm the worker marks it matched. Use a separate browser profile to confirm its register is empty and the first invoice's detail returns `404`. Submit S04 and verify live Gemini investigation and cited evidence. Check retry and worker restart recovery where scheduled. Verify acceptable access and abuse controls before sharing the public URL.
+4. Record the deployed commit, V1 migration revision, and smoke results. For an application-only rollback, use a previously verified V1 build with a compatible schema. V0.6 cannot run on the V1 schema. Restoring V0.6 requires a separately approved database rollback from the legacy backup. Keep the archive and restore rehearsal available.
+
+The actual Render settings, Supabase logins and grants, HTTPS rewrite and cookie round trip, live provider calls, and cutover remain subject to verification on the existing services after approval.
