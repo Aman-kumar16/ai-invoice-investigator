@@ -21,10 +21,17 @@ async function submit(page: Page, filename: string, preview = false) {
     await expect(
       page.getByTitle(`PDF preview of ${filename}.pdf`),
     ).toBeVisible();
-    const downloadReady = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download PDF" }).click();
-    const download = await downloadReady;
-    expect(download.suggestedFilename()).toBe(filename + ".pdf");
+    const downloadLink = page.getByRole("link", { name: "Download PDF" });
+    const expectedFilename = filename + ".pdf";
+    await expect(downloadLink).toHaveAttribute("download", expectedFilename);
+    // The native PDF preview can also emit a download with the blob's generated name.
+    const [download] = await Promise.all([
+      page.waitForEvent(
+        "download",
+        (event) => event.suggestedFilename() === expectedFilename,
+      ),
+      downloadLink.click(),
+    ]);
     expect(
       (await readFile(await download.path())).subarray(0, 5).toString(),
     ).toBe("%PDF-");
