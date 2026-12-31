@@ -2,7 +2,7 @@
 
 Version 1 (V1) is an Accounts Payable workbench for reviewing synthetic supplier invoices. It compares an invoice with its purchase order, goods receipts, and prior billing, then helps a reviewer investigate and record a decision.
 
-[Open the local demo](http://127.0.0.1:5173) after setup. A hosted V1 demo URL has not been published in this repository.
+[Open the live demo](https://ai-invoice-investigator-frontend.onrender.com/#/invoices). After inactivity, the backend can take about a minute to start. If the register fails to load, wait briefly and select **Try again** once. [Open the local demo](http://127.0.0.1:5173) after setup.
 
 ## What you can do
 

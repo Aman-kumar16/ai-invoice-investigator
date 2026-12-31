@@ -1,5 +1,40 @@
 import { expect, test } from "@playwright/test";
 
+// Show startup guidance during a slow load, preserve errors, and let the visitor retry.
+test("shows hosted startup guidance and recovers on retry", async ({
+  page,
+}) => {
+  let releaseFirstRequest!: () => void;
+  const firstRequest = new Promise<void>((resolve) => {
+    releaseFirstRequest = resolve;
+  });
+  let attempts = 0;
+  await page.route("**/api/v1/invoices", async (route) => {
+    if (++attempts === 1) {
+      await firstRequest;
+      return route.fulfill({ status: 503, body: "" });
+    }
+    if (attempts === 2) return route.fulfill({ status: 503, body: "" });
+    return route.fulfill({ json: [] });
+  });
+
+  await page.goto("/");
+  try {
+    await expect(page.getByText("Loading invoice register…")).toBeVisible();
+    await expect(page.getByText(/take about a minute to start/)).toBeVisible();
+  } finally {
+    releaseFirstRequest();
+  }
+  await expect(page.getByRole("alert")).toContainText(
+    "The invoice service is unavailable.",
+    { timeout: 8000 },
+  );
+  expect(attempts).toBe(2);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("No invoices in this session")).toBeVisible();
+  await expect(page.getByText(/take about a minute to start/)).toHaveCount(0);
+});
+
 // Preview is read-only. Submission opens the backend-assigned invoice.
 test("opens a sample preview before submitting it", async ({ page }) => {
   let submissions = 0;

@@ -11,8 +11,8 @@ export class ApiError extends Error {
 
 async function responseFor(path: string, init?: RequestInit) {
   let response: Response;
+  const timeout = AbortSignal.timeout(30000);
   try {
-    const timeout = AbortSignal.timeout(30000);
     response = await fetch(root + path, {
       cache: "no-store",
       credentials: "same-origin",
@@ -20,6 +20,9 @@ async function responseFor(path: string, init?: RequestInit) {
       signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   } catch {
+    if (timeout.aborted && !init?.signal?.aborted) {
+      throw new ApiError("The invoice service took too long to respond.", 408);
+    }
     throw new Error(
       "Cannot reach the invoice service. Check your connection and try again.",
     );
