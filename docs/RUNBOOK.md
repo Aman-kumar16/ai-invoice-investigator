@@ -81,6 +81,7 @@ The [repository checks workflow](../.github/workflows/intake.yml) runs on pushes
 | Symptom | Check |
 | --- | --- |
 | API unavailable or migration startup fails | Use `docker compose -p investigator-v1-scenarios ps` and API logs. Confirm the V1 migration head and database project. |
+| Hosted register fails to load after inactivity | The browser request times out after 30 seconds. Render's free backend can take about a minute to start. Wait briefly and use **Try again** once. If it still fails, record the request time, status, and response content type in the browser's Network tab. Check the backend's `/health`, Render logs, and the frontend's `/api/*` rewrite. [Render startup behavior](https://render.com/docs/free#spinning-down-on-idle) |
 | Catalogue loads but PDF preview fails | Confirm the private bucket name, exact object path, and server-side Storage key. |
 | Invoice stays queued | Check worker startup, database access, Gemini limits, and job status. Deferred work is available at its next scheduled time. |
 | Gemini rejects an investigation | Use the worker logs below. HTTP 400 marked `schema too complex` refers to the structured response schema. [Recorded incident and fix](../CHANGELOG.md#unreleased-v1) |

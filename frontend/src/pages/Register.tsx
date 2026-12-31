@@ -52,6 +52,12 @@ export function Register() {
         description="Track validation, investigations, and decisions for this session."
         action={selection}
       />
+      {!entries && (
+        <p>
+          The hosted demo can take about a minute to start after inactivity. If
+          the register fails to load, wait briefly and select Try again.
+        </p>
+      )}
       {error && <ErrorNotice message={error} retry={refresh} />}
       {!entries && !error && <Loading>Loading invoice register…</Loading>}
       {entries && (
