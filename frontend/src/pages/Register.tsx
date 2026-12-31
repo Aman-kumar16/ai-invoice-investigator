@@ -27,7 +27,7 @@ export function Register() {
     data: entries,
     error,
     refresh,
-  } = useResource(api.register, hasActiveJobs);
+  } = useResource(api.register, hasActiveJobs, true);
   const query = params.get("q") || "";
   const filter = params.get("status") || "";
   function filterBy(key: string, value: string) {

@@ -14,6 +14,7 @@ test("shows hosted startup guidance and recovers on retry", async ({
       await firstRequest;
       return route.fulfill({ status: 503, body: "" });
     }
+    if (attempts === 2) return route.fulfill({ status: 503, body: "" });
     return route.fulfill({ json: [] });
   });
 
@@ -26,7 +27,9 @@ test("shows hosted startup guidance and recovers on retry", async ({
   }
   await expect(page.getByRole("alert")).toContainText(
     "The invoice service is unavailable.",
+    { timeout: 8000 },
   );
+  expect(attempts).toBe(2);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("No invoices in this session")).toBeVisible();
   await expect(page.getByText(/take about a minute to start/)).toHaveCount(0);
